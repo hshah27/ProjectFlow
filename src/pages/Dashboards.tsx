@@ -279,7 +279,7 @@ function EmployeeContent({
         <div>
           <h1>Welcome back, {userName}</h1>
 
-          <p>
+          <p className="page-subtitle">
             Here's your personal workspace overview.
           </p>
         </div>
