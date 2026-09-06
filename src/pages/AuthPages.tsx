@@ -4,6 +4,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 
 type Role='employee'|'manager';
+const API_URL=import.meta.env.VITE_API_URL??'http://localhost:4000/api';
+
+async function apiRequest<T>(path:string, options:RequestInit):Promise<T>{
+ const response=await fetch(`${API_URL}${path}`,{...options,headers:{'Content-Type':'application/json',...options.headers}});
+ const data=await response.json() as T & {message?:string};
+ if(!response.ok)throw new Error(data.message??'Something went wrong.');
+ return data;
+}
 
 function WorkflowArtwork(){return <div className="workflow-art" aria-hidden="true">
   <div className="mock-toolbar"><b>Projects</b><span><Search/> Search...</span></div>
@@ -27,18 +35,25 @@ function VisualPanel({variant='login'}:{variant?:'login'|'role'|'signup'|'succes
 </section>}
 
 export function LoginPage({role}:{role:Role}){
- const nav=useNavigate(), [show,setShow]=useState(false);
- const submit=(e:FormEvent)=>{e.preventDefault();nav(role==='employee'?'/employee-dashboard':'/manager-dashboard')};
+ const nav=useNavigate(), [show,setShow]=useState(false), [error,setError]=useState(''), [loading,setLoading]=useState(false);
+ const submit=async(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();setError('');setLoading(true);const form=new FormData(e.currentTarget);
+  try{
+  const data=await apiRequest<{token:string;user:{fullName:string;role:string}}>(`/auth/login`,{method:'POST',body:JSON.stringify({email:form.get('email'),password:form.get('password')})});
+   if(data.user.role.toLowerCase()!==role)throw new Error(`This account is registered as a ${data.user.role.toLowerCase()}.`);
+   localStorage.setItem('projectflow_token',data.token);localStorage.setItem('projectflow_user',JSON.stringify(data.user));
+   nav(role==='employee'?'/employee-dashboard':'/manager-dashboard');
+  }catch(requestError){setError(requestError instanceof Error?requestError.message:'Unable to log in.');}finally{setLoading(false)}
+ };
  return <main className="auth-shell"><VisualPanel/><section className="light-panel"><div className="login-card">
   <nav className="auth-tabs"><b>Login</b><Link to="/account-option">Sign Up</Link></nav>
   <div className="role-switch"><Link className={role==='employee'?'active':''} to="/employee/login"><User/> Employee</Link><Link className={role==='manager'?'active':''} to="/manager/login"><ShieldCheck/> Manager</Link></div>
   <form onSubmit={submit} className="form">
-   <label>Username<div className="input"><User/><input required placeholder="Enter your username"/></div></label>
-   <label>Password<div className="input"><LockKeyhole/><input required type={show?'text':'password'} placeholder="••••••••"/><button type="button" onClick={()=>setShow(!show)}>{show?<EyeOff/>:<Eye/>}</button></div></label>
+  <label>Email<div className="input"><Mail/><input name="email" required type="email" placeholder="Enter your email"/></div></label>
+  <label>Password<div className="input"><LockKeyhole/><input name="password" required type={show?'text':'password'} placeholder="••••••••"/><button type="button" onClick={()=>setShow(!show)}>{show?<EyeOff/>:<Eye/>}</button></div></label>
    <label>Team Name<div className="input"><Users/><input required placeholder="e.g. Engineering Alpha"/></div></label>
    <label>Department / Project ID<div className="input strong"><Building2/><input required defaultValue="DEP-7734"/></div></label>
    <div className="form-row"><label className="check"><input type="checkbox"/> Remember me</label><button type="button" className="link-button" onClick={()=>alert('Demo only: password reset link sent.')}>Forgot password?</button></div>
-   <button className="primary">Login as {role==='employee'?'Employee':'Manager'} <ArrowRight/></button>
+  {error&&<p className="error">{error}</p>}<button className="primary" disabled={loading}>{loading?'Signing in...':`Login as ${role==='employee'?'Employee':'Manager'}`} {!loading&&<ArrowRight/>}</button>
   </form><p className="security">Protected by ProjectFlow Enterprise Security.</p>
  </div></section></main>
 }
@@ -50,14 +65,17 @@ export function RolePage(){return <main className="auth-shell role-page"><Visual
  <small>By continuing, you agree to our <a>Terms of Service</a> and <a>Privacy Policy.</a></small></div></div></section></main>}
 
 export function SignupPage({role}:{role:Role}){const nav=useNavigate(),[show,setShow]=useState(false),[error,setError]=useState('');
- const submit=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const f=new FormData(e.currentTarget);if(f.get('password')!==f.get('confirm')){setError('Passwords do not match.');return}nav(`/${role}/account-created`)};
+ const [loading,setLoading]=useState(false);
+ const submit=async(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();setError('');const f=new FormData(e.currentTarget);if(f.get('password')!==f.get('confirm')){setError('Passwords do not match.');return}setLoading(true);
+  try{await apiRequest('/auth/register',{method:'POST',body:JSON.stringify({fullName:f.get('name'),email:f.get('email'),password:f.get('password'),role})});nav(`/${role}/account-created`)}catch(requestError){setError(requestError instanceof Error?requestError.message:'Unable to create the account.')}finally{setLoading(false)}
+ };
  return <main className="dark-auth"><VisualPanel variant="signup"/><section className="signup-side"><form className="signup-card" onSubmit={submit}><h1>Create Account</h1><p>Enter your details to get started as a {role}.</p>
   <label>Full Name<div className="input"><User/><input name="name" required placeholder="John Doe"/></div></label>
   <label>Corporate Email<div className="input"><Mail/><input name="email" required type="email" placeholder="john.doe@company.com"/></div></label>
   <label>Password<div className="input"><LockKeyhole/><input name="password" minLength={6} required type={show?'text':'password'} placeholder="••••••••"/><button type="button" onClick={()=>setShow(!show)}>{show?<EyeOff/>:<Eye/>}</button></div></label>
   <label>Confirm Password<div className="input"><RotateCcw/><input name="confirm" minLength={6} required type={show?'text':'password'} placeholder="••••••••"/></div></label>
   {error&&<p className="error">{error}</p>}<label className="check"><input required type="checkbox"/> I agree to the Terms of Service and Privacy Policy.</label>
-  <button className="primary">Create Account <ArrowRight/></button><p className="center">Already have an account? <Link to={`/${role}/login`}>Log in</Link></p>
+  <button className="primary" disabled={loading}>{loading?'Creating account...':'Create Account'} {!loading&&<ArrowRight/>}</button><p className="center">Already have an account? <Link to={`/${role}/login`}>Log in</Link></p>
  </form></section></main>}
 
 export function SuccessPage({role}:{role:Role}){return <main className="dark-auth success"><VisualPanel variant="success"/><section className="signup-side"><div className="success-card"><span className="check-badge"><Check/></span><h1>Account Created<br/>Successfully!</h1><p>Please check your email to verify your account<br/>and set up your workspace.</p><Link className="blue-button" to={`/${role}/login`}>Go to Login</Link><div className="or">OR</div><p>Didn't receive an email?</p><button onClick={()=>alert('Verification email resent.')}>✉ Resend Email</button></div></section></main>}
