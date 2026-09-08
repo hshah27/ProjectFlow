@@ -1,6 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { LoginPage, RolePage, SignupPage, SuccessPage } from './pages/AuthPages';
-import { Dashboard } from './pages/Dashboards';
+import { LoginPage } from './pages/Login';
+import { RolePage, SignupPage, SuccessPage } from './pages/SignUp';
+import { EmployeeDashboard } from './pages/EmployeeDashboard';
+import { ManagerDashboard } from './pages/ManagerDashboard';
+import { MTaskAllocation } from './pages/MTaskAllocation';
 
 export default function App(){return <Routes>
   <Route path="/" element={<Navigate to="/employee/login" replace/>}/>
@@ -11,7 +14,8 @@ export default function App(){return <Routes>
   <Route path="/manager/signup" element={<SignupPage role="manager"/>}/>
   <Route path="/employee/account-created" element={<SuccessPage role="employee"/>}/>
   <Route path="/manager/account-created" element={<SuccessPage role="manager"/>}/>
-  <Route path="/employee-dashboard" element={<Dashboard role="employee"/>}/>
-  <Route path="/manager-dashboard" element={<Dashboard role="manager"/>}/>
+  <Route path="/employee-dashboard" element={<EmployeeDashboard/>}/>
+  <Route path="/manager-dashboard" element={<ManagerDashboard/>}/>
+  <Route path="/manager/task-allocation" element={<MTaskAllocation/>}/>
   <Route path="*" element={<Navigate to="/employee/login" replace/>}/>
 </Routes>}
