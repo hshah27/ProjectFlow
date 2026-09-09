@@ -1,21 +1,101 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+
 import { LoginPage } from './pages/Login';
 import { RolePage, SignupPage, SuccessPage } from './pages/SignUp';
 import { EmployeeDashboard } from './pages/EmployeeDashboard';
 import { ManagerDashboard } from './pages/ManagerDashboard';
 import { MTaskAllocation } from './pages/MTaskAllocation';
+import { MAssignTask } from './pages/MAssignTask';
 
-export default function App(){return <Routes>
-  <Route path="/" element={<Navigate to="/employee/login" replace/>}/>
-  <Route path="/employee/login" element={<LoginPage role="employee"/>}/>
-  <Route path="/manager/login" element={<LoginPage role="manager"/>}/>
-  <Route path="/account-option" element={<RolePage/>}/>
-  <Route path="/employee/signup" element={<SignupPage role="employee"/>}/>
-  <Route path="/manager/signup" element={<SignupPage role="manager"/>}/>
-  <Route path="/employee/account-created" element={<SuccessPage role="employee"/>}/>
-  <Route path="/manager/account-created" element={<SuccessPage role="manager"/>}/>
-  <Route path="/employee-dashboard" element={<EmployeeDashboard/>}/>
-  <Route path="/manager-dashboard" element={<ManagerDashboard/>}/>
-  <Route path="/manager/task-allocation" element={<MTaskAllocation/>}/>
-  <Route path="*" element={<Navigate to="/employee/login" replace/>}/>
-</Routes>}
+export default function App() {
+	return (
+		<Routes>
+			<Route
+				path="/"
+				element={
+					<Navigate
+						to="/employee/login"
+						replace
+					/>
+				}
+			/>
+
+			<Route
+				path="/employee/login"
+				element={
+					<LoginPage role="employee" />
+				}
+			/>
+
+			<Route
+				path="/manager/login"
+				element={
+					<LoginPage role="manager" />
+				}
+			/>
+
+			<Route
+				path="/account-option"
+				element={<RolePage />}
+			/>
+
+			<Route
+				path="/employee/signup"
+				element={
+					<SignupPage role="employee" />
+				}
+			/>
+
+			<Route
+				path="/manager/signup"
+				element={
+					<SignupPage role="manager" />
+				}
+			/>
+
+			<Route
+				path="/employee/account-created"
+				element={
+					<SuccessPage role="employee" />
+				}
+			/>
+
+			<Route
+				path="/manager/account-created"
+				element={
+					<SuccessPage role="manager" />
+				}
+			/>
+
+			<Route
+				path="/employee-dashboard"
+				element={<EmployeeDashboard />}
+			/>
+
+			<Route
+				path="/manager-dashboard"
+				element={<ManagerDashboard />}
+			/>
+
+			<Route
+				path="/manager/task-allocation"
+				element={<MTaskAllocation />}
+			/>
+
+			<Route
+				path="/manager/task-allocation/assign"
+				element={<MAssignTask />}
+			/>
+
+			<Route
+				path="*"
+				element={
+					<Navigate
+						to="/employee/login"
+						replace
+					/>
+				}
+			/>
+		</Routes>
+	);
+}

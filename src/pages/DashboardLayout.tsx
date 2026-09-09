@@ -1,15 +1,16 @@
 import {
-  Archive,
-  Bell,
-  CheckSquare,
-  CircleHelp,
-  LayoutDashboard,
-  LogOut,
-  Plus,
-  Settings,
-  TrendingUp,
-  Users,
+	Archive,
+	Bell,
+	CheckSquare,
+	CircleHelp,
+	LayoutDashboard,
+	LogOut,
+	Plus,
+	Settings,
+	TrendingUp,
+	Users,
 } from 'lucide-react';
+
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { Brand } from '../components/Brand';
@@ -17,127 +18,236 @@ import { Brand } from '../components/Brand';
 type Role = 'employee' | 'manager';
 
 const navItems = [
-  ['Overview', LayoutDashboard],
-  ['My Tasks', CheckSquare],
-  ['Project Timeline', TrendingUp],
-  ['Team Workload', Users],
-  ['Archive', Archive],
+	['Overview', LayoutDashboard],
+	['My Tasks', CheckSquare],
+	['Project Timeline', TrendingUp],
+	['Team Workload', Users],
+	['Archive', Archive],
 ] as const;
 
 function Sidebar({ role }: { role: Role }) {
-  const nav = useNavigate();
-  const location = useLocation();
+	const nav = useNavigate();
+	const location = useLocation();
 
-  return (
-    <aside className="sidebar">
-      <Brand manager={role === 'manager'} />
+	function handleNavigation(label: string) {
+		/*
+			Manager navigation
+		*/
+		if (role === 'manager') {
+			switch (label) {
+				case 'Overview':
+					nav('/manager-dashboard');
+					break;
 
-      {role === 'employee' && <small>Enterprise Edition</small>}
+				case 'Team Workload':
+					nav('/manager/task-allocation');
+					break;
 
-      <nav>
-        {navItems.map(([label, Icon], index) => (
-          <button
-            className={
-              location.pathname === '/manager/task-allocation' &&
-              label === 'Team Workload'
-                ? 'selected'
-                : index === 0 && location.pathname !== '/manager/task-allocation'
-                  ? 'selected'
-                  : ''
-            }
-            key={label}
-            onClick={() =>
-              label === 'Team Workload' && role === 'manager'
-                ? nav('/manager/task-allocation')
-                : undefined
-            }
-          >
-            <Icon />
-            {label}
-          </button>
-        ))}
-      </nav>
+				default:
+					break;
+			}
 
-      <div className="sidebar-bottom">
-        {role === 'employee' && (
-          <button>
-            <CircleHelp />
-            Help Center
-          </button>
-        )}
+			return;
+		}
 
-        <button onClick={() => nav(`/${role}/login`)}>
-          <LogOut />
-          Logout
-        </button>
+		/*
+			Employee navigation
+		*/
+		if (role === 'employee') {
+			switch (label) {
+				case 'Overview':
+					nav('/employee-dashboard');
+					break;
 
-        {role === 'manager' && (
-          <button className="new-project">
-            <Plus />
-            New Project
-          </button>
-        )}
-      </div>
-    </aside>
-  );
+				default:
+					break;
+			}
+		}
+	}
+
+	function isSelected(label: string) {
+		/*
+			Manager selected sidebar item
+		*/
+		if (role === 'manager') {
+			if (
+				label === 'Overview' &&
+				location.pathname === '/manager-dashboard'
+			) {
+				return true;
+			}
+
+			if (
+				label === 'Team Workload' &&
+				(
+					location.pathname === '/manager/task-allocation' ||
+					location.pathname === '/manager/task-allocation/assign'
+				)
+			) {
+				return true;
+			}
+		}
+
+		/*
+			Employee selected sidebar item
+		*/
+		if (
+			role === 'employee' &&
+			label === 'Overview' &&
+			location.pathname === '/employee-dashboard'
+		) {
+			return true;
+		}
+
+		return false;
+	}
+
+	return (
+		<aside className="sidebar">
+			<Brand manager={role === 'manager'} />
+
+			{role === 'employee' && (
+				<small>Enterprise Edition</small>
+			)}
+
+			<nav>
+				{navItems.map(([label, Icon]) => (
+					<button
+						className={
+							isSelected(label)
+								? 'selected'
+								: ''
+						}
+						key={label}
+						type="button"
+						onClick={() =>
+							handleNavigation(label)
+						}
+					>
+						<Icon />
+
+						{label}
+					</button>
+				))}
+			</nav>
+
+			<div className="sidebar-bottom">
+				{role === 'employee' && (
+					<button type="button">
+						<CircleHelp />
+						Help Center
+					</button>
+				)}
+
+				<button
+					type="button"
+					onClick={() =>
+						nav(`/${role}/login`)
+					}
+				>
+					<LogOut />
+					Logout
+				</button>
+
+				{role === 'manager' && (
+					<button
+						type="button"
+						className="new-project"
+					>
+						<Plus />
+						New Project
+					</button>
+				)}
+			</div>
+		</aside>
+	);
 }
 
 export function getUserName() {
-  try {
-    const user = JSON.parse(
-      localStorage.getItem('projectflow_user') ?? '{}'
-    ) as {
-      fullName?: string;
-    };
+	try {
+		const user = JSON.parse(
+			localStorage.getItem(
+				'projectflow_user',
+			) ?? '{}',
+		) as {
+			fullName?: string;
+		};
 
-    return user.fullName?.trim() || 'User';
-  } catch {
-    return 'User';
-  }
+		return (
+			user.fullName?.trim() ||
+			'User'
+		);
+	} catch {
+		return 'User';
+	}
 }
 
-function Topbar({ userName }: { userName: string }) {
-  return (
-    <header className="topbar">
-      <strong>ProjectFlow</strong>
+function Topbar({
+	userName,
+}: {
+	userName: string;
+}) {
+	return (
+		<header className="topbar">
+			<strong>
+				ProjectFlow
+			</strong>
 
-      <nav>
-        <button>Dashboard</button>
-        <button>Projects</button>
-        <button>Team</button>
-        <button>Reports</button>
-      </nav>
+			<nav>
+				<button type="button">
+					Dashboard
+				</button>
 
-      <div>
-        <Bell />
-        <Settings />
+				<button type="button">
+					Projects
+				</button>
 
-        <span className="avatar">
-          {userName.charAt(0).toUpperCase()}
-        </span>
-      </div>
-    </header>
-  );
+				<button type="button">
+					Team
+				</button>
+
+				<button type="button">
+					Reports
+				</button>
+			</nav>
+
+			<div>
+				<Bell />
+
+				<Settings />
+
+				<span className="avatar">
+					{userName
+						.charAt(0)
+						.toUpperCase()}
+				</span>
+			</div>
+		</header>
+	);
 }
 
 export function DashboardLayout({
-  role,
-  children,
+	role,
+	children,
 }: {
-  role: Role;
-  children: React.ReactNode;
+	role: Role;
+	children: React.ReactNode;
 }) {
-  const userName = getUserName();
+	const userName = getUserName();
 
-  return (
-    <main className="dashboard-shell">
-      <Sidebar role={role} />
+	return (
+		<main className="dashboard-shell">
+			<Sidebar role={role} />
 
-      <section className="dashboard-area">
-        <Topbar userName={userName} />
+			<section className="dashboard-area">
+				<Topbar
+					userName={userName}
+				/>
 
-        <div className="dashboard-content">{children}</div>
-      </section>
-    </main>
-  );
+				<div className="dashboard-content">
+					{children}
+				</div>
+			</section>
+		</main>
+	);
 }
