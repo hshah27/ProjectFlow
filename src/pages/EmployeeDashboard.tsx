@@ -15,11 +15,7 @@ function EmployeeContent() {
 		<>
 			<div className="page-heading">
 				<div>
-					<h1>Welcome back, {userName}</h1>
-
-					<p className="page-subtitle">
-						Here's your personal workspace overview.
-					</p>
+					<h1>Welcome back, {userName}!</h1>
 				</div>
 			</div>
 

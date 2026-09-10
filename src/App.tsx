@@ -6,6 +6,7 @@ import { EmployeeDashboard } from './pages/EmployeeDashboard';
 import { ManagerDashboard } from './pages/ManagerDashboard';
 import { MTaskAllocation } from './pages/MTaskAllocation';
 import { MAssignTask } from './pages/MAssignTask';
+import { ProfilePage } from './pages/Profile';
 
 export default function App() {
 	return (
@@ -85,6 +86,11 @@ export default function App() {
 			<Route
 				path="/manager/task-allocation/assign"
 				element={<MAssignTask />}
+			/>
+
+			<Route
+				path="/profile"
+				element={<ProfilePage />}
 			/>
 
 			<Route

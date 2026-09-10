@@ -187,6 +187,8 @@ function Topbar({
 }: {
 	userName: string;
 }) {
+	const nav = useNavigate();
+
 	return (
 		<header className="topbar">
 			<strong>
@@ -216,11 +218,16 @@ function Topbar({
 
 				<Settings />
 
-				<span className="avatar">
+				<button
+					className="avatar"
+					type="button"
+					aria-label="Open profile"
+					onClick={() => nav('/profile')}
+				>
 					{userName
 						.charAt(0)
 						.toUpperCase()}
-				</span>
+				</button>
 			</div>
 		</header>
 	);

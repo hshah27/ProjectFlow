@@ -32,6 +32,8 @@ model User {
   passwordHash String
   role         Role          @default(EMPLOYEE)
   department   String?
+  teamName     String?
+  departmentProjectId String?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   projects     Project[]     @relation("ProjectManager")
