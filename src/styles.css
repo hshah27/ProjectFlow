@@ -43,6 +43,22 @@ a {
   background: #061225;
 }
 
+.auth-shell:not(.role-page) {
+  grid-template-columns: 1fr;
+  padding: 0;
+}
+
+.auth-shell:not(.role-page) .visual-panel,
+.dark-auth:not(.success) .visual-panel {
+  display: none;
+}
+
+.auth-shell:not(.role-page) .light-panel,
+.dark-auth:not(.success) .signup-side {
+  min-height: 100vh;
+  border-radius: 0;
+}
+
 .visual-panel {
   position: relative;
   isolation: isolate;
@@ -429,9 +445,37 @@ a {
   border-radius: 0 14px 14px 0;
 }
 
+.auth-shell:not(.role-page) .light-panel {
+  background: #061225;
+}
+
 .login-card,
 .role-card {
   width: min(500px, 100%);
+}
+
+.login-card {
+  padding: 36px;
+  background: #111f33;
+  border: 1px solid #26384e;
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+}
+
+.auth-shell:not(.role-page) .auth-tabs {
+  border-color: #26384e;
+}
+
+.auth-shell:not(.role-page) .auth-tabs b {
+  color: #dce4fa;
+}
+
+.auth-shell:not(.role-page) .form label {
+  color: #919db1;
+}
+
+.auth-shell:not(.role-page) .security {
+  color: #aeb8c9;
 }
 
 .auth-tabs {
@@ -447,7 +491,7 @@ a {
   display: grid;
   place-items: center;
   color: #687588;
-  font-size: 25px;
+  font-size: 28px;
   text-decoration: none;
 }
 
@@ -633,6 +677,17 @@ a {
 
 .role-page {
   padding: 0;
+  grid-template-columns: 1fr;
+}
+
+.role-page .visual-panel {
+  display: none;
+}
+
+.role-page .light-panel {
+  min-height: 100vh;
+  border-radius: 0;
+  background: #061225;
 }
 
 .role-page .visual-panel,
@@ -681,6 +736,11 @@ a {
 
 .role-page .role-card {
   width: min(448px, 100%);
+  padding: 36px;
+  background: #111f33;
+  border: 1px solid #26384e;
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
 }
 
 .role-page .auth-tabs {
@@ -689,11 +749,26 @@ a {
 
 .role-page .auth-tabs a,
 .role-page .auth-tabs b {
-  font-size: 14px;
+  color: #aeb8c9;
+  font-size: 28px;
+}
+
+.role-page .auth-tabs b {
+  color: #dce4fa;
 }
 
 .role-page .choice-box {
-  padding: 34px 32px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.role-page .choice-box h1 {
+  color: #dce4fa;
+}
+
+.role-page .choice-box > p {
+  color: #aeb8c9;
 }
 
 .choice-box {
@@ -723,10 +798,10 @@ a {
   gap: 16px;
   padding: 16px;
   margin: 14px 0;
-  color: #1b2433;
+  color: #dce4fa;
   text-decoration: none;
-  background: #ffffff;
-  border: 1px solid #dce1e6;
+  background: #16263d;
+  border: 1px solid #30445e;
   border-radius: 9px;
   transition:
     transform 0.25s ease,
@@ -779,7 +854,7 @@ a {
 
 .role-choice p {
   margin: 5px 0 0;
-  color: #747d8a;
+  color: #aeb8c9;
   line-height: 1.45;
 }
 
@@ -803,7 +878,7 @@ a {
 .choice-box small {
   display: block;
   margin-top: 25px;
-  color: #777f8b;
+  color: #aeb8c9;
   line-height: 1.45;
   text-align: center;
 }
@@ -818,6 +893,7 @@ a {
 
 .dark-auth {
   padding: 0;
+  grid-template-columns: 1fr;
 }
 
 .dark-auth .visual-panel {
@@ -1673,6 +1749,45 @@ a {
 
 .role-page .role-choice:nth-of-type(2) {
   animation: optionEntrance 0.6s 0.5s ease-out backwards;
+}
+
+/* ======================================================
+   LOGIN FORM ANIMATIONS
+   ====================================================== */
+
+.auth-shell:not(.role-page) .login-card {
+  animation: signupCardEntrance 0.75s ease-out backwards;
+}
+
+.auth-shell:not(.role-page) .auth-tabs {
+  animation: fadeDown 0.55s 0.15s ease-out backwards;
+}
+
+.auth-shell:not(.role-page) .role-switch {
+  animation: fadeDown 0.55s 0.25s ease-out backwards;
+}
+
+.auth-shell:not(.role-page) .form > label:nth-of-type(1) {
+  animation: formFieldEntrance 0.5s 0.35s ease-out backwards;
+}
+
+.auth-shell:not(.role-page) .form > label:nth-of-type(2) {
+  animation: formFieldEntrance 0.5s 0.45s ease-out backwards;
+}
+
+.auth-shell:not(.role-page) .form > label:nth-of-type(3) {
+  animation: formFieldEntrance 0.5s 0.55s ease-out backwards;
+}
+
+.auth-shell:not(.role-page) .form > label:nth-of-type(4) {
+  animation: formFieldEntrance 0.5s 0.65s ease-out backwards;
+}
+
+.auth-shell:not(.role-page) .form-row,
+.auth-shell:not(.role-page) .form .error,
+.auth-shell:not(.role-page) .form .primary,
+.auth-shell:not(.role-page) .security {
+  animation: fadeUp 0.55s 0.75s ease-out backwards;
 }
 
 /* ======================================================
@@ -2860,7 +2975,7 @@ a {
 
   .auth-tabs a,
   .auth-tabs b {
-    font-size: 20px;
+    font-size: 28px;
   }
 }
 
