@@ -35,6 +35,9 @@ export function LoginPage({ role }: { role: Role }) {
         body: JSON.stringify({
           email: form.get('email'),
           password: form.get('password'),
+          teamName: form.get('teamName'),
+          department: form.get('department'),
+          departmentProjectId: form.get('departmentProjectId'),
         }),
       });
 
@@ -113,14 +116,33 @@ export function LoginPage({ role }: { role: Role }) {
               Team Name
               <div className="input">
                 <Users />
-                <input required placeholder="e.g. Engineering Alpha" />
+                <input
+                  name="teamName"
+                  required
+                  placeholder="e.g. Engineering Alpha"
+                />
+              </div>
+            </label>
+            <label>
+              Department
+              <div className="input">
+                <Building2 />
+                <input
+                  name="department"
+                  required
+                  placeholder="e.g. Senior Backend"
+                />
               </div>
             </label>
             <label>
               Department / Project ID
               <div className="input strong">
                 <Building2 />
-                <input required defaultValue="DEP-7734" />
+                <input
+                  name="departmentProjectId"
+                  required
+                  defaultValue="DEP-7734"
+                />
               </div>
             </label>
             <div className="form-row">

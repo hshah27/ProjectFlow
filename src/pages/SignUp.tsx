@@ -9,6 +9,7 @@ import {
   Mail,
   RotateCcw,
   User,
+  Users,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -106,6 +107,9 @@ export function SignupPage({ role }: { role: Role }) {
           email: form.get('email'),
           password: form.get('password'),
           role,
+          teamName: form.get('teamName'),
+          department: form.get('department'),
+          departmentProjectId: form.get('departmentProjectId'),
         }),
       });
 
@@ -156,6 +160,48 @@ export function SignupPage({ role }: { role: Role }) {
                 required
                 type="email"
                 placeholder="john.doe@company.com"
+              />
+            </div>
+          </label>
+
+          <label>
+            Team Name
+
+            <div className="input">
+              <Users />
+
+              <input
+                name="teamName"
+                required
+                placeholder="e.g. Engineering Alpha"
+              />
+            </div>
+          </label>
+
+          <label>
+            Department
+
+            <div className="input">
+              <Building2 />
+
+              <input
+                name="department"
+                required
+                placeholder="e.g. Senior Backend Engineer"
+              />
+            </div>
+          </label>
+
+          <label>
+            Department / Project ID
+
+            <div className="input">
+              <Building2 />
+
+              <input
+                name="departmentProjectId"
+                required
+                placeholder="e.g. DEP-7734"
               />
             </div>
           </label>
@@ -256,16 +302,16 @@ export function SuccessPage({ role }: { role: Role }) {
           </h1>
 
           <p>
-            Please check your email to verify your account
+            Your ProjectFlow account is ready.
             <br />
-            and set up your workspace.
+            Sign in to access your workspace.
           </p>
 
           <Link
             className="blue-button"
             to={`/${role}/login`}
           >
-            Go to Login
+            Continue to Login
           </Link>
         </div>
       </section>
