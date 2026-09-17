@@ -1,5 +1,4 @@
 import {
-	Archive,
 	Bell,
 	CheckSquare,
 	CircleHelp,
@@ -22,7 +21,6 @@ const navItems = [
 	['My Tasks', CheckSquare],
 	['Project Timeline', TrendingUp],
 	['Team Workload', Users],
-	['Archive', Archive],
 ] as const;
 
 function Sidebar({ role }: { role: Role }) {
