@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   EMPLOYEE
   MANAGER
+  ADMIN
 }
 
 enum ProjectStatus {
@@ -26,19 +27,44 @@ enum TaskStatus {
 }
 
 model User {
-  id           String        @id @default(cuid())
-  fullName     String
-  email        String        @unique
-  passwordHash String
-  role         Role          @default(EMPLOYEE)
-  department   String?
-  teamName     String?
+  id                  String           @id @default(cuid())
+  fullName            String
+  email               String           @unique
+  passwordHash        String
+  role                Role             @default(EMPLOYEE)
+  department          String?
+  teamName            String?
   departmentProjectId String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  projects     Project[]     @relation("ProjectManager")
-  memberships  ProjectMember[]
-  assignedTasks Task[]       @relation("TaskAssignee")
+  departmentId        String?
+  teamId              String?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  departmentRelation  Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  team                Team?            @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  projects            Project[]        @relation("ProjectManager")
+  memberships         ProjectMember[]
+  assignedTasks       Task[]           @relation("TaskAssignee")
+  taskAssignments     TaskAssignment[]
+  notifications       Notification[]
+
+  @@index([departmentId])
+  @@index([teamId])
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  users     User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  users     User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Project {
@@ -68,19 +94,46 @@ model ProjectMember {
 }
 
 model Task {
-  id          String     @id @default(cuid())
+  id          String           @id @default(cuid())
   title       String
   description String?
-  status      TaskStatus @default(TODO)
-  priority    Int        @default(2)
+  status      TaskStatus       @default(TODO)
+  priority    Int              @default(2)
   dueDate     DateTime?
   projectId   String
   assigneeId  String?
-  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  assignee    User?      @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee    User?            @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assignments TaskAssignment[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 
   @@index([projectId])
   @@index([assigneeId])
+}
+
+model TaskAssignment {
+  id         String     @id @default(cuid())
+  taskId     String
+  userId     String
+  status     TaskStatus @default(TODO)
+  outcome    String?
+  assignedAt DateTime   @default(now())
+  task       Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, userId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  message   String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
 }

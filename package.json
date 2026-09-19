@@ -15,7 +15,8 @@
     "react-dom": "latest",
     "react-router-dom": "latest",
     "typescript": "latest",
-    "vite": "latest"
+    "vite": "latest",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@types/react": "latest",

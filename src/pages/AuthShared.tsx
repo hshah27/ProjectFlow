@@ -19,7 +19,10 @@ export async function apiRequest<T>(
   });
   const contentType = response.headers.get('content-type') ?? '';
   const responseBody = await response.text();
-  let data = {} as T & { message?: string };
+  let data = {} as T & {
+    message?: string;
+    error?: { message?: string };
+  };
 
   if (responseBody && contentType.includes('application/json')) {
     try {
@@ -31,7 +34,7 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     throw new Error(
-      data.message ?? (responseBody || 'Something went wrong.')
+      data.error?.message ?? data.message ?? (responseBody || 'Something went wrong.')
     );
   }
 
