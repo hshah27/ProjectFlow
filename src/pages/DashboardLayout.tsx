@@ -1,6 +1,5 @@
 import {
 	Bell,
-	CheckSquare,
 	CircleHelp,
 	LayoutDashboard,
 	LogOut,
@@ -8,9 +7,13 @@ import {
 	Settings,
 	TrendingUp,
 	Users,
+	Zap,
 } from 'lucide-react';
 
-import { useLocation, useNavigate } from 'react-router-dom';
+import {
+	useLocation,
+	useNavigate,
+} from 'react-router-dom';
 
 import { Brand } from '../components/Brand';
 
@@ -18,9 +21,9 @@ type Role = 'employee' | 'manager';
 
 const navItems = [
 	['Overview', LayoutDashboard],
-	['My Tasks', CheckSquare],
 	['Project Timeline', TrendingUp],
 	['Team Workload', Users],
+	['Burnout Detection', Zap],
 ] as const;
 
 function Sidebar({ role }: { role: Role }) {
@@ -39,6 +42,10 @@ function Sidebar({ role }: { role: Role }) {
 
 				case 'Team Workload':
 					nav('/manager/task-allocation');
+					break;
+
+				case 'Burnout Detection':
+					nav('/manager/burnout-detection');
 					break;
 
 				default:
@@ -78,9 +85,19 @@ function Sidebar({ role }: { role: Role }) {
 			if (
 				label === 'Team Workload' &&
 				(
-					location.pathname === '/manager/task-allocation' ||
-					location.pathname === '/manager/task-allocation/assign'
+					location.pathname ===
+						'/manager/task-allocation' ||
+					location.pathname ===
+						'/manager/task-allocation/assign'
 				)
+			) {
+				return true;
+			}
+
+			if (
+				label === 'Burnout Detection' &&
+				location.pathname ===
+					'/manager/burnout-detection'
 			) {
 				return true;
 			}
@@ -105,28 +122,43 @@ function Sidebar({ role }: { role: Role }) {
 			<Brand manager={role === 'manager'} />
 
 			{role === 'employee' && (
-				<small>Enterprise Edition</small>
+				<small>
+					Enterprise Edition
+				</small>
 			)}
 
 			<nav>
-				{navItems.map(([label, Icon]) => (
-					<button
-						className={
-							isSelected(label)
-								? 'selected'
-								: ''
-						}
-						key={label}
-						type="button"
-						onClick={() =>
-							handleNavigation(label)
-						}
-					>
-						<Icon />
+				{navItems.map(([label, Icon]) => {
+					/*
+						Burnout Detection is only available
+						in the Manager Portal.
+					*/
+					if (
+						role === 'employee' &&
+						label === 'Burnout Detection'
+					) {
+						return null;
+					}
 
-						{label}
-					</button>
-				))}
+					return (
+						<button
+							className={
+								isSelected(label)
+									? 'selected'
+									: ''
+							}
+							key={label}
+							type="button"
+							onClick={() =>
+								handleNavigation(label)
+							}
+						>
+							<Icon />
+
+							{label}
+						</button>
+					);
+				})}
 			</nav>
 
 			<div className="sidebar-bottom">
@@ -134,6 +166,16 @@ function Sidebar({ role }: { role: Role }) {
 					<button type="button">
 						<CircleHelp />
 						Help Center
+					</button>
+				)}
+
+				{role === 'manager' && (
+					<button
+						type="button"
+						className="new-project"
+					>
+						<Plus />
+						New Project
 					</button>
 				)}
 
@@ -146,16 +188,6 @@ function Sidebar({ role }: { role: Role }) {
 					<LogOut />
 					Logout
 				</button>
-
-				{role === 'manager' && (
-					<button
-						type="button"
-						className="new-project"
-					>
-						<Plus />
-						New Project
-					</button>
-				)}
 			</div>
 		</aside>
 	);
@@ -218,7 +250,9 @@ function Topbar({
 					className="avatar"
 					type="button"
 					aria-label="Open profile"
-					onClick={() => nav('/profile')}
+					onClick={() =>
+						nav('/profile')
+					}
 				>
 					{userName
 						.charAt(0)

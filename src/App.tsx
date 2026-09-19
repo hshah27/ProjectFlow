@@ -6,6 +6,7 @@ import { EmployeeDashboard } from './pages/EmployeeDashboard';
 import { ManagerDashboard } from './pages/ManagerDashboard';
 import { MTaskAllocation } from './pages/MTaskAllocation';
 import { MAssignTask } from './pages/MAssignTask';
+import { BurnoutDetection } from './pages/BurnoutDetection';
 import { ProfilePage } from './pages/Profile';
 
 export default function App() {
@@ -86,6 +87,12 @@ export default function App() {
 			<Route
 				path="/manager/task-allocation/assign"
 				element={<MAssignTask />}
+			/>
+
+			{/* Burnout Detection */}
+			<Route
+				path="/manager/burnout-detection"
+				element={<BurnoutDetection />}
 			/>
 
 			<Route
