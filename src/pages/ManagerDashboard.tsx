@@ -27,6 +27,7 @@ import {
 
 /* =========================================================
    TYPES
+========================================================= */
 
 type IconProps = {
   size?: number;
@@ -55,6 +56,7 @@ type ProjectData = {
 
 /* =========================================================
    SIDEBAR
+========================================================= */
 
 const navItems: NavItem[] = [
   {
@@ -575,6 +577,7 @@ function TeamHealthCard() {
 
 /* =========================================================
    TASK ALLOCATION
+========================================================= */
 
 function TaskAllocationCard() {
   const navigate = useNavigate();
@@ -676,6 +679,7 @@ function TaskAllocationCard() {
 
 /* =========================================================
    UPCOMING DEADLINES
+========================================================= */
 
 function UpcomingDeadlinesCard() {
   const deadlines = [
@@ -754,6 +758,7 @@ function UpcomingDeadlinesCard() {
 
 /* =========================================================
    MANAGER ATTENTION
+========================================================= */
 
 function ManagerAttentionCard() {
   const navigate = useNavigate();
@@ -834,6 +839,7 @@ function ManagerAttentionCard() {
 
 /* =========================================================
    MANAGER DASHBOARD
+========================================================= */
 
 export function ManagerDashboard() {
   const [refreshing, setRefreshing] = React.useState(false);
