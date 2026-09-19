@@ -4901,3 +4901,1696 @@ a {
   width: 6px;
   height: 6px;
 }
+
+
+/* ============================================================
+   PROJECTFLOW - BURNOUT DETECTION PAGE
+   IMPORTANT:
+   This section is intentionally appended to the existing
+   styles.css. Do not remove or modify existing styles.
+   All selectors are scoped to .pf-burnout-page.
+   ============================================================ */
+
+.pf-burnout-page {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100vh;
+  background: #050d1a;
+  color: #e2e8f0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-synthesis: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: row;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Scrollbar ---------- */
+
+.pf-burnout-page ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.pf-burnout-page ::-webkit-scrollbar-track {
+  background: #050d1a;
+}
+
+.pf-burnout-page ::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+
+.pf-burnout-page ::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* ---------- Sidebar ---------- */
+
+.pf-burnout-sidebar {
+  width: 256px;
+  min-width: 256px;
+  flex-shrink: 0;
+  background: #040b15;
+  border-right: 1px solid rgba(30, 41, 59, 0.8);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: 20;
+  user-select: none;
+}
+
+.pf-burnout-sidebar-top {
+  display: flex;
+  flex-direction: column;
+}
+
+.pf-burnout-brand {
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.6);
+}
+
+.pf-burnout-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #00d084;
+  color: #020617;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(0, 208, 132, 0.4);
+}
+
+.pf-burnout-brand-mark svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pf-burnout-brand-title {
+  display: block;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+.pf-burnout-brand-subtitle {
+  display: block;
+  margin-top: 4px;
+  color: #94a3b8;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ---------- Sidebar Navigation ---------- */
+
+.pf-burnout-nav {
+  margin-top: 24px;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pf-burnout-nav-item {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.pf-burnout-nav-item:hover {
+  color: #fff;
+  background: rgba(30, 41, 59, 0.5);
+}
+
+.pf-burnout-nav-item svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.pf-burnout-nav-item-active {
+  background: #00d084;
+  color: #020617;
+  font-weight: 600;
+  box-shadow: 0 0 15px rgba(0, 208, 132, 0.25);
+}
+
+.pf-burnout-nav-item-active:hover {
+  background: #00d084;
+  color: #020617;
+}
+
+.pf-burnout-nav-active-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.pf-burnout-alert-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #dc2626;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+}
+
+/* ---------- Sidebar Bottom ---------- */
+
+.pf-burnout-sidebar-bottom {
+  padding: 16px;
+  border-top: 1px solid rgba(30, 41, 59, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pf-burnout-new-project {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2);
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.pf-burnout-new-project:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+}
+
+.pf-burnout-new-project svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pf-burnout-logout {
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.2s ease;
+}
+
+.pf-burnout-logout:hover {
+  color: #f87171;
+}
+
+.pf-burnout-logout svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- Main Wrapper ---------- */
+
+.pf-burnout-wrapper {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------- Top Header ---------- */
+
+.pf-burnout-header {
+  height: 64px;
+  min-height: 64px;
+  padding: 0 32px;
+  background: #071322;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.pf-burnout-header-left {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.pf-burnout-header-brand {
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.pf-burnout-header-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.pf-burnout-header-nav-item {
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.pf-burnout-header-nav-item:hover {
+  color: #fff;
+}
+
+.pf-burnout-header-nav-active {
+  color: #00d084;
+  font-weight: 600;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  border-bottom: 2px solid #00d084;
+}
+
+.pf-burnout-header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.pf-burnout-icon-button {
+  position: relative;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.pf-burnout-icon-button:hover {
+  color: #fff;
+  background: rgba(30, 41, 59, 0.6);
+}
+
+.pf-burnout-icon-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pf-burnout-notification-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px #071322;
+}
+
+.pf-burnout-header-divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: #1e293b;
+}
+
+.pf-burnout-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 1px solid #475569;
+  background: #334155;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- Main Scroll Area ---------- */
+
+.pf-burnout-main {
+  flex: 1;
+  padding: 28px 32px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* ---------- Page Heading ---------- */
+
+.pf-burnout-page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pf-burnout-heading-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.pf-burnout-heading-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pf-burnout-title {
+  margin: 0;
+  color: #fff;
+  font-size: 30px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.pf-burnout-live-badge {
+  padding: 2px 10px;
+  border: 1px solid rgba(153, 27, 27, 0.6);
+  border-radius: 9999px;
+  background: rgba(69, 10, 10, 0.8);
+  color: #f87171;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pf-burnout-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #ef4444;
+  animation: pf-burnout-ping 1.5s infinite;
+}
+
+@keyframes pf-burnout-ping {
+  0% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+
+  70%,
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+.pf-burnout-description {
+  max-width: 768px;
+  margin: 4px 0 0;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.pf-burnout-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.pf-burnout-action-button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  background: #0b1626;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.pf-burnout-action-button:hover {
+  background: #111f38;
+}
+
+.pf-burnout-action-button svg {
+  width: 16px;
+  height: 16px;
+  color: #94a3b8;
+}
+
+/* ---------- KPI Grid ---------- */
+
+.pf-burnout-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pf-burnout-kpi {
+  min-height: 150px;
+  padding: 20px;
+  border: 1px solid rgba(30, 41, 59, 0.8);
+  border-radius: 12px;
+  background: #0b1626;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.pf-burnout-kpi:hover.kpi-red {
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.pf-burnout-kpi:hover.kpi-amber {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.pf-burnout-kpi:hover.kpi-green {
+  border-color: rgba(0, 208, 132, 0.4);
+}
+
+.pf-burnout-kpi:hover.kpi-blue {
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
+.pf-burnout-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pf-burnout-kpi-label {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.pf-burnout-kpi-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pf-burnout-kpi-badge-red {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+.pf-burnout-kpi-badge-amber {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+.pf-burnout-kpi-badge-blue {
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
+}
+
+.pf-burnout-kpi-value-row {
+  margin-top: 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pf-burnout-kpi-value {
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.pf-burnout-kpi-value-unit {
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.pf-burnout-kpi-change {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pf-burnout-kpi-change-red {
+  color: #f87171;
+}
+
+.pf-burnout-kpi-change-amber {
+  color: #fbbf24;
+}
+
+.pf-burnout-kpi-change-muted {
+  color: #94a3b8;
+}
+
+.pf-burnout-kpi-progress {
+  width: 100%;
+  height: 6px;
+  margin-top: 16px;
+  border-radius: 9999px;
+  background: rgba(30, 41, 59, 0.8);
+  overflow: hidden;
+}
+
+.pf-burnout-kpi-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+}
+
+.pf-burnout-fill-red {
+  width: 75%;
+  background: #ef4444;
+}
+
+.pf-burnout-fill-amber {
+  width: 65%;
+  background: #fbbf24;
+}
+
+.pf-burnout-fill-green {
+  width: 68%;
+  background: #00d084;
+}
+
+.pf-burnout-fill-blue {
+  width: 55%;
+  background: #3b82f6;
+}
+
+/* ---------- Filters ---------- */
+
+.pf-burnout-filter-bar {
+  padding: 12px;
+  border: 1px solid rgba(30, 41, 59, 0.8);
+  border-radius: 12px;
+  background: #0b1626;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pf-burnout-squad-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pf-burnout-filter-button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.pf-burnout-filter-button:hover {
+  color: #fff;
+  background: rgba(30, 41, 59, 0.6);
+}
+
+.pf-burnout-filter-button.active {
+  background: #2563eb;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.pf-burnout-risk-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.pf-burnout-risk-label {
+  margin-right: 4px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.pf-burnout-risk-button {
+  padding: 4px 10px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pf-burnout-risk-button span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+}
+
+.pf-burnout-risk-high {
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  font-weight: 600;
+}
+
+.pf-burnout-risk-high span {
+  background: #f87171;
+}
+
+.pf-burnout-risk-elevated {
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.05);
+  color: #fcd34d;
+}
+
+.pf-burnout-risk-elevated:hover {
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.pf-burnout-risk-elevated span {
+  background: #fbbf24;
+}
+
+.pf-burnout-risk-healthy {
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.05);
+  color: #34d399;
+}
+
+.pf-burnout-risk-healthy:hover {
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.pf-burnout-risk-healthy span {
+  background: #34d399;
+}
+
+/* ---------- Watchlist ---------- */
+
+.pf-burnout-watchlist {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pf-burnout-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pf-burnout-section-title {
+  margin: 0;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+
+.pf-burnout-section-subtitle {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.pf-burnout-section-count {
+  color: #94a3b8;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------- Member Cards ---------- */
+
+.pf-burnout-member-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.pf-burnout-member-card {
+  padding: 20px;
+  border: 1px solid rgba(30, 41, 59, 0.8);
+  border-top: 1px solid rgba(30, 41, 59, 0.8);
+  border-right: 1px solid rgba(30, 41, 59, 0.8);
+  border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+  border-left-width: 4px;
+  border-radius: 12px;
+  background: #0b1626;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transition: border-color 0.2s ease;
+}
+
+.pf-burnout-member-card:hover {
+  border-right-color: #334155;
+  border-top-color: #334155;
+  border-bottom-color: #334155;
+}
+
+.pf-burnout-border-critical {
+  border-left-color: #ef4444;
+}
+
+.pf-burnout-border-high {
+  border-left-color: rgba(239, 68, 68, 0.8);
+}
+
+.pf-burnout-border-elevated {
+  border-left-color: #f59e0b;
+}
+
+.pf-burnout-border-healthy {
+  border-left-color: #10b981;
+}
+
+.pf-burnout-member-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pf-burnout-member-identity {
+  min-width: 280px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.pf-burnout-member-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.pf-burnout-member-avatar {
+  width: 48px;
+  height: 48px;
+  border: 1px solid #334155;
+  border-radius: 9999px;
+  background: #1e293b;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pf-burnout-member-status {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #0b1626;
+  border-radius: 9999px;
+}
+
+.status-red {
+  background: #ef4444;
+}
+
+.status-amber {
+  background: #f59e0b;
+}
+
+.status-green {
+  background: #10b981;
+}
+
+.pf-burnout-member-info {
+  min-width: 0;
+}
+
+.pf-burnout-member-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pf-burnout-member-name {
+  margin: 0;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pf-burnout-risk-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.badge-critical {
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+.badge-high {
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+.badge-elevated {
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.15);
+  color: #fcd34d;
+}
+
+.badge-healthy {
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+
+.pf-burnout-member-role {
+  margin: 2px 0 0;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.pf-burnout-member-message {
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.message-red {
+  color: #f87171;
+}
+
+.message-amber {
+  color: #fbbf24;
+}
+
+.message-green {
+  color: #34d399;
+}
+
+/* ---------- Member Metrics ---------- */
+
+.pf-burnout-metrics {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid rgba(30, 41, 59, 0.5);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.5);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pf-burnout-metric {
+  min-width: 0;
+}
+
+.pf-burnout-metric-title {
+  display: block;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.pf-burnout-metric-value-row {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pf-burnout-metric-value {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pf-burnout-metric-detail {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.metric-red {
+  color: #f87171;
+}
+
+.metric-amber {
+  color: #fbbf24;
+}
+
+.metric-amber-light {
+  color: #fcd34d;
+}
+
+.metric-green {
+  color: #34d399;
+}
+
+.metric-white {
+  color: #e2e8f0;
+}
+
+.pf-burnout-metric-progress {
+  width: 100%;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 9999px;
+  background: #1e293b;
+  overflow: hidden;
+}
+
+.pf-burnout-metric-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+}
+
+.progress-red-100 {
+  width: 100%;
+  background: #ef4444;
+}
+
+.progress-red-90 {
+  width: 90%;
+  background: #ef4444;
+}
+
+.progress-amber-95 {
+  width: 95%;
+  background: #fbbf24;
+}
+
+.progress-green-60 {
+  width: 60%;
+  background: #10b981;
+}
+
+/* ---------- Member Actions ---------- */
+
+.pf-burnout-member-actions {
+  min-width: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pf-burnout-member-action {
+  width: 100%;
+  min-height: 34px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.pf-burnout-member-action svg {
+  width: 14px;
+  height: 14px;
+}
+
+.action-red {
+  border: 0;
+  background: rgba(220, 38, 38, 0.9);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+}
+
+.action-red:hover {
+  background: #dc2626;
+}
+
+.action-blue {
+  border: 0;
+  background: #2563eb;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+}
+
+.action-blue:hover {
+  background: #3b82f6;
+}
+
+.action-dark {
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+.action-dark:hover {
+  background: #334155;
+}
+
+.action-dark-green-icon svg {
+  color: #00d084;
+}
+
+.action-dark-muted {
+  border-color: #1e293b;
+  background: #0b1626;
+  color: #94a3b8;
+}
+
+.action-dark-muted:hover {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+.pf-burnout-healthy-status {
+  min-height: 34px;
+  padding: 8px 0;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.pf-burnout-healthy-status svg {
+  width: 16px;
+  height: 16px;
+  color: #00d084;
+}
+
+/* ---------- Analytics ---------- */
+
+.pf-burnout-analytics {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  padding-top: 8px;
+}
+
+.pf-burnout-chart-card {
+  grid-column: span 7 / span 7;
+}
+
+.pf-burnout-warning-card {
+  grid-column: span 5 / span 5;
+}
+
+.pf-burnout-analytics-card {
+  padding: 24px;
+  border: 1px solid rgba(30, 41, 59, 0.8);
+  border-radius: 12px;
+  background: #0b1626;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.pf-burnout-analytics-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.pf-burnout-analytics-title {
+  margin: 0;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+
+.pf-burnout-analytics-description {
+  margin: 2px 0 0;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.pf-burnout-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.pf-burnout-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pf-burnout-legend-square {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.legend-blue {
+  background: #2563eb;
+}
+
+.legend-red {
+  background: #ef4444;
+}
+
+.legend-red-text {
+  color: #f87171;
+  font-weight: 500;
+}
+
+.pf-burnout-bars {
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pf-burnout-bar-row {
+  width: 100%;
+}
+
+.pf-burnout-bar-label {
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pf-burnout-bar-value {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.pf-burnout-bar-overtime {
+  color: #f87171;
+}
+
+.pf-burnout-bar-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 9999px;
+  background: #1e293b;
+  display: flex;
+  overflow: hidden;
+}
+
+.pf-burnout-bar-standard {
+  height: 100%;
+  background: #2563eb;
+}
+
+.pf-burnout-bar-red {
+  height: 100%;
+  background: rgba(239, 68, 68, 0.7);
+}
+
+.pf-burnout-bar-red-80 {
+  background: rgba(239, 68, 68, 0.8);
+}
+
+.pf-burnout-bar-red-100 {
+  background: #ef4444;
+}
+
+.pf-burnout-bar-amber {
+  height: 100%;
+  background: #fbbf24;
+}
+
+.pf-burnout-current-label {
+  color: #00d084;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.pf-burnout-current-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #00d084;
+  animation: pf-burnout-current-pulse 1.5s infinite;
+}
+
+@keyframes pf-burnout-current-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.pf-burnout-current-value {
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+/* ---------- Warning Signal ---------- */
+
+.pf-burnout-warning-signal {
+  margin-top: 20px;
+  padding: 12px;
+  border: 1px solid rgba(153, 27, 27, 0.3);
+  border-radius: 8px;
+  background: rgba(69, 10, 10, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pf-burnout-warning-signal svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: #f87171;
+}
+
+.pf-burnout-warning-signal p {
+  margin: 0;
+  color: #fca5a5;
+  font-size: 12px;
+}
+
+.pf-burnout-warning-signal strong {
+  color: #fecaca;
+}
+
+/* ---------- Early Warning Factors ---------- */
+
+.pf-burnout-factors {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pf-burnout-factor {
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pf-burnout-factor-content {
+  min-width: 0;
+}
+
+.pf-burnout-factor-title {
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pf-burnout-factor-description {
+  margin: 2px 0 0;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.pf-burnout-factor-badge {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.factor-red {
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+}
+
+.factor-amber {
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  background: rgba(245, 158, 11, 0.1);
+  color: #fcd34d;
+}
+
+/* ---------- AI Recommendations ---------- */
+
+.pf-burnout-ai-box {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid rgba(37, 99, 235, 0.3);
+  border-radius: 8px;
+  background: #071322;
+}
+
+.pf-burnout-ai-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pf-burnout-ai-heading svg {
+  width: 16px;
+  height: 16px;
+  color: #00d084;
+}
+
+.pf-burnout-ai-heading h4 {
+  margin: 0;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pf-burnout-ai-list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.pf-burnout-ai-list li {
+  margin-bottom: 6px;
+}
+
+.pf-burnout-ai-list strong {
+  color: #fff;
+}
+
+.pf-burnout-ai-list .ai-green {
+  color: #00d084;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (min-width: 1024px) {
+  .pf-burnout-page-heading {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .pf-burnout-member-inner {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .pf-burnout-member-actions {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 1200px) {
+  .pf-burnout-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pf-burnout-chart-card,
+  .pf-burnout-warning-card {
+    grid-column: span 12 / span 12;
+  }
+}
+
+@media (max-width: 900px) {
+  .pf-burnout-sidebar {
+    width: 210px;
+    min-width: 210px;
+  }
+
+  .pf-burnout-header {
+    padding: 0 20px;
+  }
+
+  .pf-burnout-main {
+    padding: 24px 20px;
+  }
+
+  .pf-burnout-header-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .pf-burnout-page {
+    overflow: auto;
+  }
+
+  .pf-burnout-sidebar {
+    display: none;
+  }
+
+  .pf-burnout-wrapper {
+    width: 100%;
+    min-height: 100vh;
+  }
+
+  .pf-burnout-header {
+    padding: 0 16px;
+  }
+
+  .pf-burnout-main {
+    padding: 20px 16px;
+  }
+
+  .pf-burnout-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-burnout-title {
+    font-size: 24px;
+  }
+
+  .pf-burnout-heading-title-row {
+    flex-wrap: wrap;
+  }
+
+  .pf-burnout-filter-bar {
+    align-items: flex-start;
+  }
+
+  .pf-burnout-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pf-burnout-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pf-burnout-member-actions {
+    min-width: 100%;
+  }
+
+  .pf-burnout-analytics {
+    display: block;
+  }
+
+  .pf-burnout-analytics-card {
+    margin-bottom: 20px;
+  }
+
+  .pf-burnout-analytics-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pf-burnout-chart-legend {
+    flex-wrap: wrap;
+  }
+}
+/* =========================================================
+   BURNOUT DETECTION - TOP HEADER NAVIGATION FIX
+   ========================================================= */
+
+.pf-burnout-page .pf-burnout-header-nav {
+	display: flex;
+	align-items: center;
+	gap: 28px;
+}
+
+.pf-burnout-page .pf-burnout-header-nav button,
+.pf-burnout-page .pf-burnout-header-nav-item,
+.pf-burnout-page .pf-burnout-header-nav-active {
+	appearance: none;
+	-webkit-appearance: none;
+	border: none;
+	outline: none;
+	background: transparent;
+	box-shadow: none;
+	border-radius: 0;
+	padding: 0;
+	margin: 0;
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1;
+	cursor: pointer;
+	color: #aebbd0;
+}
+
+.pf-burnout-page .pf-burnout-header-nav-item:hover {
+	background: transparent;
+	color: #ffffff;
+}
+
+.pf-burnout-page .pf-burnout-header-nav-active {
+	background: transparent;
+	color: #13d99a;
+}
+
+.pf-burnout-page .pf-burnout-header-nav-active:hover {
+	background: transparent;
+	color: #13d99a;
+}
+
+/* Remove any generic button styling from the top navigation */
+.pf-burnout-page .pf-burnout-header-nav button:focus,
+.pf-burnout-page .pf-burnout-header-nav button:active {
+	outline: none;
+	background: transparent;
+	box-shadow: none;
+}
+
+/* Keep the header itself dark */
+.pf-burnout-page .pf-burnout-header {
+	background: #071326;
+}
+
+.pf-burnout-page .pf-burnout-header-left {
+	display: flex;
+	align-items: center;
+	gap: 42px;
+}
+
+/* Header brand */
+.pf-burnout-page .pf-burnout-header-brand {
+	color: #f4f7fb;
+	font-size: 17px;
+	font-weight: 700;
+}
+
+/* Right-side icons */
+.pf-burnout-page .pf-burnout-icon-button {
+	appearance: none;
+	-webkit-appearance: none;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	padding: 0;
+	margin: 0;
+	color: #aebbd0;
+	cursor: pointer;
+}
+
+.pf-burnout-page .pf-burnout-icon-button:hover {
+	background: transparent;
+	color: #ffffff;
+}
+
+.pf-burnout-page .pf-burnout-icon-button:focus,
+.pf-burnout-page .pf-burnout-icon-button:active {
+	background: transparent;
+	outline: none;
+	box-shadow: none;
+}
