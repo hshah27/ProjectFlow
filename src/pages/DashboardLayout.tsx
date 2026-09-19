@@ -221,9 +221,7 @@ function Topbar({
 
 	return (
 		<header className="topbar">
-			<strong>
-				ProjectFlow
-			</strong>
+			<Brand compact />
 
 			<nav>
 				<button type="button">

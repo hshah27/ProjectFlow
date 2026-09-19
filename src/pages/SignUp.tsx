@@ -13,11 +13,13 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { Brand } from '../components/Brand';
 import { apiRequest, Role, VisualPanel } from './AuthShared';
 
 export function RolePage() {
   return (
     <main className="auth-shell role-page">
+      <Brand compact />
       <VisualPanel variant="role" />
 
       <section className="light-panel">
@@ -127,6 +129,7 @@ export function SignupPage({ role }: { role: Role }) {
 
   return (
     <main className="dark-auth">
+      <Brand compact />
       <VisualPanel variant="signup" />
 
       <section className="signup-side">
@@ -248,6 +251,12 @@ export function SignupPage({ role }: { role: Role }) {
           {error && (
             <p className="error">
               {error}
+              {error.includes('already exists') && (
+                <>
+                  {' '}
+                  <Link to={`/${role}/login`}>Go to Login</Link>
+                </>
+              )}
             </p>
           )}
 
@@ -287,7 +296,7 @@ export function SignupPage({ role }: { role: Role }) {
 export function SuccessPage({ role }: { role: Role }) {
   return (
     <main className="dark-auth success">
-      <VisualPanel variant="success" />
+      <Brand compact />
 
       <section className="signup-side">
         <div className="success-card">
