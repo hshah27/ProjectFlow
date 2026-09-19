@@ -129,7 +129,8 @@ app.post('/api/auth/register', async (request: Request, response: Response) => {
       },
       message: 'Account created successfully.'
     });
-  } catch {
+  } catch (error) {
+    console.error('Registration failed:', error);
     response.status(500).json({ message: 'Unable to create the account.' });
   }
 });
@@ -157,11 +158,15 @@ app.post('/api/auth/login', async (request: Request, response: Response) => {
     }
 
     const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    const hasWorkspaceDetails = Boolean(
+      user?.teamName?.trim() || user?.department?.trim() || user?.departmentProjectId?.trim()
+    );
     const workspaceDetailsMatch =
-      user?.teamName?.trim().toLowerCase() === teamName.trim().toLowerCase() &&
-      user?.department?.trim().toLowerCase() === department.trim().toLowerCase() &&
-      user?.departmentProjectId?.trim().toLowerCase() ===
-        departmentProjectId.trim().toLowerCase();
+      !hasWorkspaceDetails ||
+      (user?.teamName?.trim().toLowerCase() === teamName.trim().toLowerCase() &&
+        user?.department?.trim().toLowerCase() === department.trim().toLowerCase() &&
+        user?.departmentProjectId?.trim().toLowerCase() ===
+          departmentProjectId.trim().toLowerCase());
 
     if (
       !user ||

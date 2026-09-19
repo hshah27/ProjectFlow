@@ -1,5 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 
+import { Brand } from "../components/Brand";
+
 export function ManagerDashboard() {
   const navigate = useNavigate();
 
@@ -8,20 +10,8 @@ export function ManagerDashboard() {
       <div className="flex h-screen overflow-hidden bg-background font-body-md text-on-background selection:bg-secondary-container selection:text-on-secondary-container">
         {/* SideNavBar */}
         <aside className="hidden md:flex flex-col h-full w-80 py-lg px-md border-r border-outline-variant bg-background dark:bg-background z-40 relative">
-          <div className="flex items-center gap-3 mb-8 px-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-400 flex items-center justify-center text-slate-950 shadow-sm">
-              <span className="material-symbols-outlined text-[22px] font-bold">
-                grid_view
-              </span>
-            </div>
-            <div>
-              <h1 className="font-headline-md text-[20px] font-bold text-white tracking-tight leading-none">
-                ProjectFlow
-              </h1>
-              <p className="font-label-sm text-[10px] text-slate-400 font-semibold tracking-wider uppercase mt-1">
-                MANAGER PORTAL
-              </p>
-            </div>
+          <div className="mb-12 px-2">
+            <Brand manager />
           </div>
           <nav className="flex-1 space-y-1.5 px-1">
             <Link
@@ -88,11 +78,7 @@ export function ManagerDashboard() {
           {/* TopNavBar */}
           <header className="flex justify-between items-center w-full px-margin-desktop h-16 z-50 bg-surface dark:bg-surface shadow-sm border-b border-outline-variant/30 sticky top-0 backdrop-blur-md bg-surface/80">
             <div className="flex items-center gap-8">
-              <div className="flex items-center gap-2">
-                <span className="font-headline-md text-body-lg font-bold text-white tracking-tight">
-                  ProjectFlow
-                </span>
-              </div>
+              <Brand compact />
               <nav className="hidden md:flex items-center gap-6">
                 <Link
                   className="text-body-sm font-medium text-white transition-colors"

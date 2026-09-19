@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { Brand } from '../components/Brand';
 import { apiRequest, Role, VisualPanel } from './AuthShared';
 
 export function LoginPage({ role }: { role: Role }) {
@@ -63,6 +64,7 @@ export function LoginPage({ role }: { role: Role }) {
 
   return (
     <main className="auth-shell">
+      <Brand compact />
       <VisualPanel />
       <section className="light-panel">
         <div className="login-card">
