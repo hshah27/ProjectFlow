@@ -4,8 +4,8 @@ import { LoginPage } from './pages/Login';
 import { RolePage, SignupPage, SuccessPage } from './pages/SignUp';
 import { EmployeeDashboard } from './pages/EmployeeDashboard';
 import { ManagerDashboard } from './pages/ManagerDashboard';
-import { MTaskAllocation } from './pages/MTaskAllocation';
-import { MAssignTask } from './pages/MAssignTask';
+import { MTaskAllocation } from './pages/TaskAllocation';
+import { MAssignTask } from './pages/AssignTask';
 import { BurnoutDetection } from './pages/BurnoutDetection';
 import { ProfilePage } from './pages/Profile';
 
