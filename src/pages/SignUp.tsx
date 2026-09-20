@@ -14,7 +14,9 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 
 import { Brand } from '../components/Brand';
-import { apiRequest, Role, VisualPanel } from './AuthShared';
+import { VisualPanel } from '../components/VisualPanel';
+import { apiRequest } from '../services/api';
+import { Role } from '../types/auth';
 
 export function RolePage() {
   return (
