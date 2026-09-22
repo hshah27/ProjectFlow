@@ -4,6 +4,7 @@ import express from 'express';
 import { config } from './config.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/authRoutes.js';
+import { allocationRoutes } from './routes/allocationRoutes.js';
 
 export const app = express();
 
@@ -15,5 +16,6 @@ app.get('/api/health', (_request, response) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/allocation', allocationRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -97,8 +97,11 @@ model Task {
   id          String           @id @default(cuid())
   title       String
   description String?
+  department  String?
+  sprint      String?
   status      TaskStatus       @default(TODO)
   priority    Int              @default(2)
+  estimatedHours Int            @default(1)
   dueDate     DateTime?
   projectId   String
   assigneeId  String?

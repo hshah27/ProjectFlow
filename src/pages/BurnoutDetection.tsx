@@ -2,6 +2,8 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Settings, Bell } from "lucide-react";
 
+import { getUserName } from "./DashboardLayout";
+
 type IconName =
   | "dashboard"
   | "timeline"
@@ -537,6 +539,7 @@ function Sidebar() {
 
 function Header() {
   const navigate = useNavigate();
+  const userName = getUserName();
 
   return (
     <header className="pf-burnout-header pf-burnout-animated-header">
@@ -602,7 +605,7 @@ function Header() {
           onClick={() => navigate("/profile")}
           aria-label="Profile"
         >
-          S
+          {userName.charAt(0).toUpperCase()}
         </button>
       </div>
     </header>
