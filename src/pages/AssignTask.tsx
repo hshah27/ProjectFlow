@@ -11,9 +11,10 @@ import {
 	Settings,
 } from 'lucide-react';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { apiRequest } from '../services/api';
 import { getUserName } from './DashboardLayout';
 
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
@@ -46,92 +47,36 @@ type Employee = {
 	disabled?: boolean;
 };
 
-const backlogTasks: BacklogTask[] = [
-	{
-		id: 'TASK-408',
-		title: 'Stripe Billing Portal Webhooks',
-		description:
-			'Idempotent subscription webhooks and telemetry handler for enterprise seat tiers.',
-		hours: 12,
-		department: 'Backend & Cloud',
-		priority: 'High',
-	},
-	{
-		id: 'TASK-412',
-		title: 'User Profile Modal Dialog',
-		description:
-			'Design tokens update and responsive mobile drawers for engineer account preferences.',
-		hours: 6,
-		department: 'Frontend',
-		priority: 'Medium',
-	},
-	{
-		id: 'TASK-399',
-		title: 'Security Audit NPM Patches',
-		description:
-			'Resolve CVE advisories in core dependencies and update lockfile integrity hashes.',
-		hours: 8,
-		department: 'QA & Sec',
-		priority: 'Urgent',
-	},
-	{
-		id: 'TASK-420',
-		title: 'Design QA & Micro-interactions',
-		description:
-			'Audit hover transition curves and accessible high-contrast borders for accessibility sprint.',
-		hours: 5,
-		department: 'UI/UX Design',
-		priority: 'Low',
-	},
-];
+type AllocationResponse = {
+	queue: Array<{
+		id: string;
+		task: string;
+		description: string | null;
+		estimatedHours: number;
+		priorityValue: number;
+		priority: string;
+		department: string;
+		sprint: string | null;
+		options: Array<{ id: string; name: string }>;
+	}>;
+	members: Array<{
+		id: string;
+		initials: string;
+		name: string;
+		role: string;
+		squad: string;
+		hours: number;
+		capacity: number;
+		status: 'Overloaded' | 'Optimal' | 'Available';
+	}>;
+	projects: Array<{ id: string; name: string }>;
+};
 
-const employees: Employee[] = [
-	{
-		id: 'sc',
-		initials: 'SC',
-		name: 'Sophia Chen',
-		role: 'Frontend Engineer',
-		squad: 'Core App Squad',
-		hours: 24,
-		capacity: 60,
-		headroom: 16,
-		status: 'Healthy',
-	},
-	{
-		id: 'ld',
-		initials: 'LD',
-		name: 'Liam Davis',
-		role: 'Senior QA & Automation',
-		squad: 'Quality Squad',
-		hours: 32,
-		capacity: 80,
-		headroom: 8,
-		status: 'Optimal',
-	},
-	{
-		id: 'jl',
-		initials: 'JL',
-		name: 'Jamie Lin',
-		role: 'Lead Frontend Engineer',
-		squad: 'Core App Squad',
-		hours: 34,
-		capacity: 85,
-		headroom: 6,
-		status: 'Med Risk',
-	},
-	{
-		id: 'ar',
-		initials: 'AR',
-		name: 'Alex Rivera',
-		role: 'Senior UI/UX Designer',
-		squad: 'Squad Alpha',
-		hours: 47,
-		capacity: 118,
-		headroom: 0,
-		status: 'High Risk',
-		disabled: true,
-	},
-];
+function priorityFromValue(priority: number): Priority {
+	if (priority <= 1) return 'Urgent';
+	if (priority === 2) return 'High';
+	return 'Medium';
+}
 
 function priorityClass(priority: Priority) {
 	return priority.toLowerCase();
@@ -354,14 +299,69 @@ function ManagerTopbar() {
 export function MAssignTask() {
 	const navigate = useNavigate();
 
-	const [selectedTaskId, setSelectedTaskId] =
-		useState<string>('TASK-408');
+	const [selectedTaskId, setSelectedTaskId] = useState('');
 
-	const [selectedEmployeeId, setSelectedEmployeeId] =
-		useState<string>('sc');
+	const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
 
 	const [successMessage, setSuccessMessage] =
 		useState('');
+	const [errorMessage, setErrorMessage] = useState('');
+	const [loading, setLoading] = useState(true);
+	const [submitting, setSubmitting] = useState(false);
+	const [allocation, setAllocation] = useState<AllocationResponse | null>(null);
+	const [createForm, setCreateForm] = useState({
+		projectId: '',
+		title: '',
+		description: '',
+		department: '',
+		sprint: 'Sprint 28',
+		estimatedHours: '8',
+		priority: '2',
+	});
+
+	const backlogTasks: BacklogTask[] = (allocation?.queue ?? []).map((task) => ({
+		id: task.id,
+		title: task.task,
+		description: task.description ?? 'No description provided.',
+		hours: task.estimatedHours,
+		department: task.department,
+		priority: priorityFromValue(task.priorityValue),
+	}));
+
+	const employees: Employee[] = (allocation?.members ?? []).map((member) => ({
+		id: member.id,
+		initials: member.initials,
+		name: member.name,
+		role: member.role,
+		squad: member.squad,
+		hours: member.hours,
+		capacity: member.capacity,
+		headroom: Math.max(40 - member.hours, 0),
+		status: member.status === 'Overloaded' ? 'High Risk' : member.status === 'Optimal' ? 'Optimal' : 'Healthy',
+		disabled: member.status === 'Overloaded',
+	}));
+
+	const loadAllocation = async () => {
+		try {
+			setErrorMessage('');
+			const data = await apiRequest<AllocationResponse>('/allocation');
+			setAllocation(data);
+			setSelectedTaskId((current) => data.queue.some((task) => task.id === current) ? current : data.queue[0]?.id || '');
+			setSelectedEmployeeId((current) => data.members.some((member) => member.id === current && member.status !== 'Overloaded') ? current : data.members.find((member) => member.status !== 'Overloaded')?.id || '');
+			setCreateForm((current) => ({
+				...current,
+				projectId: current.projectId || data.projects[0]?.id || '',
+			}));
+		} catch (requestError) {
+			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to load tasks.');
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	useEffect(() => {
+		void loadAllocation();
+	}, []);
 
 	const selectedTask = useMemo(
 		() =>
@@ -392,18 +392,48 @@ export function MAssignTask() {
 		navigate('/manager/task-allocation');
 	};
 
-	const handleConfirmAssignment = () => {
+	const handleConfirmAssignment = async () => {
 		if (!selectedTask || !selectedEmployee) {
 			return;
 		}
 
-		setSuccessMessage(
-			`${selectedTask.title} assigned to ${selectedEmployee.name}.`,
-		);
+		try {
+			setSubmitting(true);
+			setErrorMessage('');
+			await apiRequest(`/allocation/tasks/${selectedTask.id}/assign`, {
+				method: 'POST',
+				body: JSON.stringify({ userId: selectedEmployee.id }),
+			});
+			setSuccessMessage(`${selectedTask.title} assigned to ${selectedEmployee.name}.`);
+			await loadAllocation();
+		} catch (requestError) {
+			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to assign task.');
+		} finally {
+			setSubmitting(false);
+		}
+	};
 
-		setTimeout(() => {
-			navigate('/manager/task-allocation');
-		}, 1200);
+	const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		try {
+			setSubmitting(true);
+			setErrorMessage('');
+			await apiRequest('/allocation/tasks', {
+				method: 'POST',
+				body: JSON.stringify({
+					...createForm,
+					estimatedHours: Number(createForm.estimatedHours),
+					priority: Number(createForm.priority),
+				}),
+			});
+			setCreateForm((current) => ({ ...current, title: '', description: '' }));
+			setSuccessMessage('Task created and added to the backlog.');
+			await loadAllocation();
+		} catch (requestError) {
+			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to create task.');
+		} finally {
+			setSubmitting(false);
+		}
 	};
 
 	return (
@@ -461,6 +491,58 @@ export function MAssignTask() {
 							</button>
 
 						</section>
+
+						<form className="assign-create-form" onSubmit={handleCreateTask}>
+							<div className="assign-create-heading">
+								<div>
+									<strong>Create Backlog Task</strong>
+									<span>Add a task to a project before dispatching it.</span>
+								</div>
+								<button type="submit" className="assign-create-submit" disabled={submitting || !allocation?.projects.length}>
+									<Plus size={16} /> Create Task
+								</button>
+							</div>
+							<div className="assign-create-fields">
+								<label className="assign-create-field task-title-field">
+									<span>Task title</span>
+									<input required placeholder="e.g. Billing webhook retries" value={createForm.title} onChange={(event) => setCreateForm({ ...createForm, title: event.target.value })} />
+								</label>
+								<label className="assign-create-field">
+									<span>Project</span>
+									<select required value={createForm.projectId} onChange={(event) => setCreateForm({ ...createForm, projectId: event.target.value })}>
+										<option value="">Select project</option>
+										{allocation?.projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+									</select>
+								</label>
+								<label className="assign-create-field">
+									<span>Department</span>
+									<input placeholder="e.g. Backend" value={createForm.department} onChange={(event) => setCreateForm({ ...createForm, department: event.target.value })} />
+								</label>
+								<label className="assign-create-field compact-field">
+									<span>Estimate (hours)</span>
+									<input type="number" min="1" max="500" required aria-label="Estimated hours" value={createForm.estimatedHours} onChange={(event) => setCreateForm({ ...createForm, estimatedHours: event.target.value })} />
+								</label>
+								<label className="assign-create-field compact-field">
+									<span>Priority</span>
+									<select aria-label="Priority" value={createForm.priority} onChange={(event) => setCreateForm({ ...createForm, priority: event.target.value })}>
+										<option value="1">Urgent</option>
+										<option value="2">High</option>
+										<option value="3">Medium</option>
+									</select>
+								</label>
+								<label className="assign-create-field compact-field">
+									<span>Sprint</span>
+									<input placeholder="e.g. Sprint 28" value={createForm.sprint} onChange={(event) => setCreateForm({ ...createForm, sprint: event.target.value })} />
+								</label>
+							</div>
+							<label className="assign-create-description">
+								<span>Description</span>
+								<textarea placeholder="What needs to be delivered?" value={createForm.description} onChange={(event) => setCreateForm({ ...createForm, description: event.target.value })} />
+							</label>
+						</form>
+
+						{loading && <p className="assign-feedback">Loading live tasks and team capacity...</p>}
+						{errorMessage && <p className="assign-feedback error">{errorMessage}</p>}
 
 						<section className="assign-workspace">
 
@@ -806,7 +888,7 @@ export function MAssignTask() {
 									}
 								>
 									<Check />
-									Confirm Assignment
+									{submitting ? 'Saving...' : 'Confirm Assignment'}
 								</button>
 
 							</div>

@@ -8,6 +8,19 @@ export const assignmentSchema = z.object({
   userId: z.string().trim().min(1, 'A team member is required.'),
 });
 
+export const createTaskSchema = z.object({
+  projectId: z.string().trim().min(1).optional(),
+  title: z.string().trim().min(1, 'A task title is required.'),
+  description: z.string().trim().max(2000).optional(),
+  department: z.string().trim().max(120).optional(),
+  sprint: z.string().trim().max(80).optional(),
+  estimatedHours: z.number().int().min(1).max(500),
+  priority: z.number().int().min(1).max(3).default(2),
+  dueDate: z.string().datetime().optional(),
+});
+
+export type CreateTaskInput = z.infer<typeof createTaskSchema>;
+
 function initials(fullName: string) {
   return fullName
     .split(' ')
@@ -36,6 +49,8 @@ export async function getAllocation(managerId: string) {
   const projects = await prisma.project.findMany({
     where: { managerId },
     select: {
+      id: true,
+      name: true,
       members: {
         select: {
           user: {
@@ -47,10 +62,14 @@ export async function getAllocation(managerId: string) {
         select: {
           id: true,
           title: true,
+          description: true,
+          department: true,
+          sprint: true,
           status: true,
           priority: true,
           estimatedHours: true,
           assigneeId: true,
+          projectId: true,
           assignee: {
             select: { id: true, fullName: true, role: true, teamName: true, department: true },
           },
@@ -112,12 +131,52 @@ export async function getAllocation(managerId: string) {
     queue: unassignedTasks.map((task) => ({
       id: task.id,
       task: task.title,
+      description: task.description,
+      estimatedHours: task.estimatedHours,
+      priorityValue: task.priority,
+      sprint: task.sprint,
       priority: priorityLabel(task.priority),
       hours: `${task.estimatedHours}h`,
-      department: task.assignee?.department ?? 'Project team',
+      department: task.department ?? task.assignee?.department ?? 'Project team',
+      projectId: task.projectId,
       options: memberOptions.get(task.id) ?? [],
     })),
+    projects: projects.map((project) => ({ id: project.id, name: project.name })),
   };
+}
+
+export async function createTask(managerId: string, input: CreateTaskInput) {
+  const project = input.projectId
+    ? await prisma.project.findFirst({ where: { id: input.projectId, managerId }, select: { id: true } })
+    : await prisma.project.findFirst({ where: { managerId }, select: { id: true } });
+
+  if (!project) {
+    throw new AppError(400, 'Create a project before adding tasks.', 'PROJECT_REQUIRED');
+  }
+
+  return prisma.task.create({
+    data: {
+      projectId: project.id,
+      title: input.title,
+      description: input.description || null,
+      department: input.department || null,
+      sprint: input.sprint || null,
+      estimatedHours: input.estimatedHours,
+      priority: input.priority,
+      dueDate: input.dueDate ? new Date(input.dueDate) : null,
+    },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      department: true,
+      sprint: true,
+      estimatedHours: true,
+      priority: true,
+      dueDate: true,
+      projectId: true,
+    },
+  });
 }
 
 export async function assignTask(managerId: string, taskId: string, userId: string) {

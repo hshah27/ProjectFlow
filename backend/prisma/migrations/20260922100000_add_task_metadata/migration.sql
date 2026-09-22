@@ -1,0 +1,2 @@
+ALTER TABLE "Task" ADD COLUMN "department" TEXT;
+ALTER TABLE "Task" ADD COLUMN "sprint" TEXT;
