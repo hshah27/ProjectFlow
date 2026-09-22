@@ -25,6 +25,8 @@ import {
   Zap,
 } from "lucide-react";
 
+import { getUserName } from "./DashboardLayout";
+
 /* =========================================================
    TYPES
 ========================================================= */
@@ -175,6 +177,7 @@ function Sidebar() {
 
 function Topbar() {
   const navigate = useNavigate();
+  const userName = getUserName();
 
   return (
     <header className="manager-topbar manager-animated-topbar">
@@ -244,7 +247,9 @@ function Topbar() {
           onClick={() => navigate("/profile")}
           aria-label="Open profile"
         >
-          <span className="manager-profile-avatar">S</span>
+          <span className="manager-profile-avatar">
+            {userName.charAt(0).toUpperCase()}
+          </span>
         </button>
       </div>
     </header>

@@ -99,6 +99,7 @@ model Task {
   description String?
   status      TaskStatus       @default(TODO)
   priority    Int              @default(2)
+  estimatedHours Int            @default(1)
   dueDate     DateTime?
   projectId   String
   assigneeId  String?

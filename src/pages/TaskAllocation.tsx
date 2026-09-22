@@ -13,8 +13,11 @@ import {
   Zap,
 } from "lucide-react";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+import { apiRequest } from "../services/api";
+import { getUserName } from "./DashboardLayout";
 
 type MemberStatus = "Overloaded" | "Optimal" | "Available";
 
@@ -32,11 +35,43 @@ type Member = {
 };
 
 type QueueTask = {
+  id: string;
   task: string;
   priority: "Urgent" | "High Priority" | "Med Priority";
   hours: string;
   department: string;
-  options: string[];
+  options: Array<{ id: string; name: string }>;
+};
+
+type AllocationMetrics = {
+  allocatedHours: number;
+  capacityHours: number;
+  overloadedMembers: number;
+  unassignedTasks: number;
+  velocity: number;
+};
+
+type AllocationResponse = {
+  metrics: AllocationMetrics;
+  members: Array<{
+    id: string;
+    initials: string;
+    name: string;
+    role: string;
+    squad: string;
+    hours: number;
+    capacity: number;
+    status: MemberStatus;
+    tasks: Array<{ task: string; hours: number; tone: TaskTone }>;
+  }>;
+  queue: Array<{
+    id: string;
+    task: string;
+    priority: QueueTask["priority"];
+    hours: string;
+    department: string;
+    options: Array<{ id: string; name: string }>;
+  }>;
 };
 
 const members: Member[] = [
@@ -109,7 +144,7 @@ const members: Member[] = [
   },
 ];
 
-const queue: QueueTask[] = [
+const demoQueue = [
   {
     task: "Stripe Billing Portal Webhooks",
     priority: "High Priority",
@@ -286,6 +321,7 @@ function Sidebar() {
 
 function Header() {
   const navigate = useNavigate();
+  const userName = getUserName();
 
   return (
     <header className="pf-allocation-header pf-allocation-animated-header">
@@ -351,7 +387,7 @@ function Header() {
           onClick={() => navigate("/profile")}
           aria-label="Profile"
         >
-          S
+          {userName.charAt(0).toUpperCase()}
         </button>
       </div>
     </header>
@@ -423,54 +459,58 @@ function MetricCard({
   );
 }
 
-function KPISection() {
+function KPISection({ metrics }: { metrics: AllocationMetrics }) {
+  const utilization = metrics.capacityHours
+    ? Math.round((metrics.allocatedHours / metrics.capacityHours) * 100)
+    : 0;
+
   return (
     <section className="pf-allocation-kpi-grid">
       <MetricCard
         label="TOTAL ALLOCATED HOURS"
-        value="342h"
-        suffix="/ 380h"
-        badge="90% Utilized"
+        value={`${metrics.allocatedHours}h`}
+        suffix={`/ ${metrics.capacityHours}h`}
+        badge={`${utilization}% Utilized`}
         badgeClass="kpi-badge-green"
-        progress={90}
+        progress={utilization}
         progressClass="kpi-fill-green"
-        detail="90% of capacity utilized"
+        detail={`${utilization}% of capacity utilized`}
         detailClass="detail-green"
       />
 
       <MetricCard
         label="OVERBURDENED MEMBERS"
-        value="3"
+        value={`${metrics.overloadedMembers}`}
         suffix="Members (>100%)"
         badge="Immediate Attention"
         badgeClass="kpi-badge-red"
-        progress={65}
+        progress={Math.min(metrics.overloadedMembers * 20, 100)}
         progressClass="kpi-fill-red"
-        detail="Action required: Rebalance tasks"
+        detail={metrics.overloadedMembers ? "Action required: Rebalance tasks" : "No members over capacity"}
         detailClass="detail-red"
       />
 
       <MetricCard
         label="UNASSIGNED BACKLOG"
-        value="3"
+        value={`${metrics.unassignedTasks}`}
         suffix="Pending tasks"
         badge="Pending Dispatch"
         badgeClass="kpi-badge-blue"
-        progress={42}
+        progress={metrics.unassignedTasks ? 100 : 0}
         progressClass="kpi-fill-blue"
-        detail="24h waiting for dispatch"
+        detail={metrics.unassignedTasks ? "Waiting for dispatch" : "Queue is clear"}
         detailClass="detail-blue"
       />
 
       <MetricCard
         label="TEAM VELOCITY"
-        value="86%"
+        value={`${metrics.velocity}%`}
         suffix="of sprint target"
-        badge="Ahead of Forecast"
+        badge={metrics.velocity >= 80 ? "Ahead of Forecast" : "Needs Attention"}
         badgeClass="kpi-badge-amber"
-        progress={86}
+        progress={metrics.velocity}
         progressClass="kpi-fill-amber"
-        detail="Tracking ahead of forecast"
+        detail={`${metrics.velocity}% of tracked tasks complete`}
         detailClass="detail-amber"
       />
     </section>
@@ -482,11 +522,13 @@ function Filters({
   setSquad,
   status,
   setStatus,
+  memberCount,
 }: {
   squad: string;
   setSquad: (value: string) => void;
   status: MemberStatus | "All";
   setStatus: (value: MemberStatus | "All") => void;
+  memberCount: number;
 }) {
   return (
     <section className="pf-allocation-filter-bar pf-allocation-animated-filter-bar">
@@ -503,7 +545,7 @@ function Filters({
             onClick={() => setSquad(item)}
           >
             {item}
-            {item === "All Squads" && " (16)"}
+            {item === "All Squads" && ` (${memberCount})`}
           </button>
         ))}
       </div>
@@ -655,13 +697,25 @@ function MemberCard({ member }: { member: Member }) {
   );
 }
 
-function TeamHealth() {
-  const health = [
-    ["AR", "Alex R.", "HIGH RISK", "health-high"],
-    ["MV", "Marcus V.", "HIGH RISK", "health-high"],
-    ["JL", "Jamie L.", "MEDIUM", "health-medium"],
-    ["SC", "Sophia C.", "HEALTHY", "health-healthy"],
-  ];
+function TeamHealth({ members }: { members: Member[] }) {
+  const health = members.map((member) => [
+    member.initials,
+    member.name,
+    member.status === "Overloaded"
+      ? "HIGH RISK"
+      : member.status === "Optimal"
+        ? "MEDIUM"
+        : "HEALTHY",
+    member.status === "Overloaded"
+      ? "health-high"
+      : member.status === "Optimal"
+        ? "health-medium"
+        : "health-healthy",
+  ]);
+  const overloadedNames = members
+    .filter((member) => member.status === "Overloaded")
+    .map((member) => member.name)
+    .join(" and ");
 
   return (
     <article className="pf-allocation-side-card pf-allocation-animated-side-card">
@@ -701,9 +755,9 @@ function TeamHealth() {
           <strong>Rebalancing recommended</strong>
 
           <p>
-            Alex and Marcus are above the healthy workload
-            threshold. Consider moving 2 tasks to available
-            engineers.
+            {overloadedNames
+              ? `${overloadedNames} ${overloadedNames.includes(" and ") ? "are" : "is"} above the healthy workload threshold.`
+              : "No team members are currently above the healthy workload threshold."}
           </p>
         </div>
       </div>
@@ -719,10 +773,38 @@ function TeamHealth() {
   );
 }
 
-function UnassignedQueue() {
+function UnassignedQueue({
+  queue,
+  onAssigned,
+}: {
+  queue: QueueTask[];
+  onAssigned: () => Promise<void>;
+}) {
   const [assigned, setAssigned] = useState<
     Record<string, string>
   >({});
+  const [assigningTask, setAssigningTask] = useState<string | null>(null);
+
+  const assign = async (taskId: string, userId: string) => {
+    if (!userId) return;
+    setAssigningTask(taskId);
+    try {
+      await apiRequest(`/allocation/tasks/${taskId}/assign`, {
+        method: "POST",
+        body: JSON.stringify({ userId }),
+      });
+      const selectedMember = queue
+        .flatMap((item) => item.options)
+        .find((option) => option.id === userId);
+      setAssigned((current) => ({
+        ...current,
+        [taskId]: selectedMember?.name ?? userId,
+      }));
+      await onAssigned();
+    } finally {
+      setAssigningTask(null);
+    }
+  };
 
   return (
     <article className="pf-allocation-side-card pf-allocation-animated-side-card">
@@ -736,7 +818,7 @@ function UnassignedQueue() {
         </div>
 
         <span className="pf-allocation-pending-count">
-          3 Pending
+          {queue.length} Pending
         </span>
       </div>
 
@@ -744,7 +826,7 @@ function UnassignedQueue() {
         {queue.map((item) => (
           <div
             className="pf-allocation-queue-item pf-allocation-animated-queue-item"
-            key={item.task}
+            key={item.id}
           >
             <div className="pf-allocation-queue-item-top">
               <h3>{item.task}</h3>
@@ -765,13 +847,9 @@ function UnassignedQueue() {
 
             <div className="pf-allocation-select-wrapper">
               <select
-                value={assigned[item.task] ?? ""}
-                onChange={(event) =>
-                  setAssigned({
-                    ...assigned,
-                    [item.task]: event.target.value,
-                  })
-                }
+                value={assigned[item.id] ?? ""}
+                onChange={(event) => void assign(item.id, event.target.value)}
+                disabled={assigningTask === item.id}
                 aria-label={`Assign ${item.task}`}
               >
                 <option value="">
@@ -780,10 +858,10 @@ function UnassignedQueue() {
 
                 {item.options.map((option) => (
                   <option
-                    key={option}
-                    value={option}
+                    key={option.id}
+                    value={option.id}
                   >
-                    {option}
+                    {option.name}
                   </option>
                 ))}
               </select>
@@ -791,10 +869,10 @@ function UnassignedQueue() {
               <ChevronDown />
             </div>
 
-            {assigned[item.task] && (
+            {assigned[item.id] && (
               <div className="pf-allocation-assignment-confirmed pf-allocation-assignment-animation">
                 <Check />
-                Assigned to {assigned[item.task]}
+                Assigned to {assigned[item.id]}
               </div>
             )}
           </div>
@@ -812,21 +890,57 @@ export function MTaskAllocation() {
   const [status, setStatus] =
     useState<MemberStatus | "All">("All");
 
+  const [allocation, setAllocation] = useState<{
+    metrics: AllocationMetrics;
+    members: Member[];
+    queue: QueueTask[];
+  } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadAllocation = async () => {
+    try {
+      setError("");
+      const data = await apiRequest<AllocationResponse>("/allocation");
+      setAllocation({
+        metrics: data.metrics,
+        members: data.members.map((member) => ({
+          ...member,
+          tasks: member.tasks.map((task) => [
+            task.task,
+            task.hours,
+            task.tone,
+          ]),
+        })),
+        queue: data.queue,
+      });
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to load team allocation.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadAllocation();
+  }, []);
+
   const filteredMembers = useMemo(() => {
-    return members.filter((member) => {
+    return (allocation?.members ?? []).filter((member) => {
       const matchesStatus =
         status === "All" || member.status === status;
 
+      const searchableSquad = `${member.squad} ${member.role}`.toLowerCase();
       const matchesSquad =
         squad === "All Squads" ||
-        (squad === "UI/UX Design" &&
-          member.role.includes("UI/UX")) ||
-        (squad === "Frontend" &&
-          member.role.includes("Frontend")) ||
-        (squad === "Backend & Cloud" &&
-          member.role.includes("Backend")) ||
-        (squad === "QA & Sec" &&
-          member.role.includes("QA"));
+        (squad === "UI/UX Design" && searchableSquad.includes("ui/ux")) ||
+        (squad === "Frontend" && searchableSquad.includes("frontend")) ||
+        (squad === "Backend & Cloud" && searchableSquad.includes("backend")) ||
+        (squad === "QA & Sec" && searchableSquad.includes("qa"));
 
       return matchesStatus && matchesSquad;
     });
@@ -882,13 +996,25 @@ export function MTaskAllocation() {
             </div>
           </section>
 
-          <KPISection />
+          {loading && <p className="pf-allocation-loading">Loading live allocation...</p>}
+          {error && <p className="pf-allocation-loading">{error}</p>}
+
+          <KPISection
+            metrics={allocation?.metrics ?? {
+              allocatedHours: 0,
+              capacityHours: 0,
+              overloadedMembers: 0,
+              unassignedTasks: 0,
+              velocity: 0,
+            }}
+          />
 
           <Filters
             squad={squad}
             setSquad={setSquad}
             status={status}
             setStatus={setStatus}
+            memberCount={allocation?.members.length ?? 0}
           />
 
           <div className="pf-allocation-main-grid">
@@ -931,8 +1057,11 @@ export function MTaskAllocation() {
             </section>
 
             <aside className="pf-allocation-sidebar-content">
-              <TeamHealth />
-              <UnassignedQueue />
+              <TeamHealth members={allocation?.members ?? []} />
+              <UnassignedQueue
+                queue={allocation?.queue ?? []}
+                onAssigned={loadAllocation}
+              />
             </aside>
           </div>
         </main>

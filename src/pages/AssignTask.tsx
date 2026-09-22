@@ -14,6 +14,8 @@ import {
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { getUserName } from './DashboardLayout';
+
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
 
 type BacklogTask = {
@@ -264,6 +266,7 @@ function ManagerSidebar() {
 
 function ManagerTopbar() {
 	const navigate = useNavigate();
+	const userName = getUserName();
 
 	return (
 		<header className="assign-manager-topbar">
@@ -335,7 +338,7 @@ function ManagerTopbar() {
 					onClick={() => navigate('/profile')}
 					aria-label="Profile"
 				>
-					S
+					{userName.charAt(0).toUpperCase()}
 				</button>
 
 			</div>
