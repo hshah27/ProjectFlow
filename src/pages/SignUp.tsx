@@ -15,7 +15,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { Brand } from '../components/Brand';
 import { VisualPanel } from '../components/VisualPanel';
-import { apiRequest } from '../services/api';
+import { register } from '../services/api';
 import { Role } from '../types/auth';
 
 export function RolePage() {
@@ -103,10 +103,7 @@ export function SignupPage({ role }: { role: Role }) {
     setLoading(true);
 
     try {
-      await apiRequest('/auth/register', {
-        method: 'POST',
-
-        body: JSON.stringify({
+      await register({
           fullName: form.get('name'),
           email: form.get('email'),
           password: form.get('password'),
@@ -114,7 +111,6 @@ export function SignupPage({ role }: { role: Role }) {
           teamName: form.get('teamName'),
           department: form.get('department'),
           departmentProjectId: form.get('departmentProjectId'),
-        }),
       });
 
       nav(`/${role}/account-created`);

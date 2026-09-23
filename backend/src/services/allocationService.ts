@@ -21,16 +21,6 @@ export const createTaskSchema = z.object({
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 
-function initials(fullName: string) {
-  return fullName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
-}
-
 function priorityLabel(priority: number) {
   if (priority <= 1) return 'Urgent' as const;
   if (priority === 2) return 'High Priority' as const;
@@ -93,10 +83,10 @@ export async function getAllocation(managerId: string) {
 
     return {
       id: user.id,
-      initials: initials(user.fullName),
-      name: user.fullName,
+      fullName: user.fullName,
       role: user.role,
-      squad: user.teamName ?? user.department ?? 'Unassigned squad',
+      teamName: user.teamName,
+      department: user.department,
       hours,
       capacity,
       status,

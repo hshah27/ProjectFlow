@@ -16,7 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { apiRequest } from '../services/api';
+import { getCurrentUser } from '../services/api';
 import { Role } from '../types/auth';
 
 type Profile = {
@@ -110,18 +110,12 @@ export function ProfilePage() {
     : employeeNavItems;
 
   useEffect(() => {
-    const token = localStorage.getItem('projectflow_token');
-
-    if (!token) {
+    if (!localStorage.getItem('projectflow_token')) {
       navigate('/employee/login', { replace: true });
       return;
     }
 
-    apiRequest<{ user: Profile }>('/auth/me', {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
+    getCurrentUser<{ user: Profile }>()
       .then((data) => setProfile(data.user))
       .catch((requestError: unknown) => {
         localStorage.removeItem('projectflow_token');

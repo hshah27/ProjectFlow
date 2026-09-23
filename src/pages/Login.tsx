@@ -14,7 +14,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { Brand } from '../components/Brand';
 import { VisualPanel } from '../components/VisualPanel';
-import { apiRequest } from '../services/api';
+import { login } from '../services/api';
 import { Role } from '../types/auth';
 
 export function LoginPage({ role }: { role: Role }) {
@@ -30,18 +30,15 @@ export function LoginPage({ role }: { role: Role }) {
     const form = new FormData(event.currentTarget);
 
     try {
-      const data = await apiRequest<{
+      const data = await login<{
         token: string;
         user: { fullName: string; role: string };
-      }>('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({
+      }>({
           email: form.get('email'),
           password: form.get('password'),
           teamName: form.get('teamName'),
           department: form.get('department'),
           departmentProjectId: form.get('departmentProjectId'),
-        }),
       });
 
       if (data.user.role.toLowerCase() !== role) {
