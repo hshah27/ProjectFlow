@@ -14,7 +14,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { apiRequest } from '../services/api';
+import { assignTask, createTask, getAllocation, getDepartments, getProjects } from '../services/api';
 import { getUserName } from './DashboardLayout';
 
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
@@ -61,16 +61,38 @@ type AllocationResponse = {
 	}>;
 	members: Array<{
 		id: string;
-		initials: string;
-		name: string;
+		fullName: string;
 		role: string;
-		squad: string;
+		teamName: string | null;
+		department: string | null;
 		hours: number;
 		capacity: number;
 		status: 'Overloaded' | 'Optimal' | 'Available';
 	}>;
 	projects: Array<{ id: string; name: string }>;
 };
+
+type ProjectsResponse = {
+	projects: Array<{ id: string; name: string }>;
+};
+
+type DepartmentsResponse = {
+	departments: Array<{ id: string; name: string }>;
+};
+
+type CreatedTaskResponse = {
+	id: string;
+};
+
+function getInitials(fullName: string) {
+	return fullName
+		.split(' ')
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((part) => part[0])
+		.join('')
+		.toUpperCase();
+}
 
 function priorityFromValue(priority: number): Priority {
 	if (priority <= 1) return 'Urgent';
@@ -309,13 +331,15 @@ export function MAssignTask() {
 	const [loading, setLoading] = useState(true);
 	const [submitting, setSubmitting] = useState(false);
 	const [allocation, setAllocation] = useState<AllocationResponse | null>(null);
+	const [projects, setProjects] = useState<ProjectsResponse['projects']>([]);
+	const [departments, setDepartments] = useState<DepartmentsResponse['departments']>([]);
 	const [createForm, setCreateForm] = useState({
 		projectId: '',
 		title: '',
 		description: '',
 		department: '',
-		sprint: 'Sprint 28',
-		estimatedHours: '8',
+		sprint: 'Sprint 01',
+		estimatedHours: '0',
 		priority: '2',
 	});
 
@@ -330,10 +354,10 @@ export function MAssignTask() {
 
 	const employees: Employee[] = (allocation?.members ?? []).map((member) => ({
 		id: member.id,
-		initials: member.initials,
-		name: member.name,
+		initials: getInitials(member.fullName),
+		name: member.fullName,
 		role: member.role,
-		squad: member.squad,
+		squad: member.teamName ?? member.department ?? 'Unassigned squad',
 		hours: member.hours,
 		capacity: member.capacity,
 		headroom: Math.max(40 - member.hours, 0),
@@ -344,13 +368,19 @@ export function MAssignTask() {
 	const loadAllocation = async () => {
 		try {
 			setErrorMessage('');
-			const data = await apiRequest<AllocationResponse>('/allocation');
+			const [data, projectData, departmentData] = await Promise.all([
+				getAllocation<AllocationResponse>(),
+				getProjects<ProjectsResponse>(),
+				getDepartments<DepartmentsResponse>(),
+			]);
 			setAllocation(data);
+			setProjects(projectData.projects);
+			setDepartments(departmentData.departments);
 			setSelectedTaskId((current) => data.queue.some((task) => task.id === current) ? current : data.queue[0]?.id || '');
 			setSelectedEmployeeId((current) => data.members.some((member) => member.id === current && member.status !== 'Overloaded') ? current : data.members.find((member) => member.status !== 'Overloaded')?.id || '');
 			setCreateForm((current) => ({
 				...current,
-				projectId: current.projectId || data.projects[0]?.id || '',
+				projectId: current.projectId || projectData.projects[0]?.id || '',
 			}));
 		} catch (requestError) {
 			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to load tasks.');
@@ -362,6 +392,18 @@ export function MAssignTask() {
 	useEffect(() => {
 		void loadAllocation();
 	}, []);
+
+	useEffect(() => {
+		if (!successMessage) {
+			return;
+		}
+
+		const timeoutId = window.setTimeout(() => {
+			setSuccessMessage('');
+		}, 3000);
+
+		return () => window.clearTimeout(timeoutId);
+	}, [successMessage]);
 
 	const selectedTask = useMemo(
 		() =>
@@ -400,12 +442,10 @@ export function MAssignTask() {
 		try {
 			setSubmitting(true);
 			setErrorMessage('');
-			await apiRequest(`/allocation/tasks/${selectedTask.id}/assign`, {
-				method: 'POST',
-				body: JSON.stringify({ userId: selectedEmployee.id }),
-			});
+			await assignTask(selectedTask.id, selectedEmployee.id);
 			setSuccessMessage(`${selectedTask.title} assigned to ${selectedEmployee.name}.`);
 			await loadAllocation();
+			navigate('/manager/task-allocation');
 		} catch (requestError) {
 			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to assign task.');
 		} finally {
@@ -418,17 +458,15 @@ export function MAssignTask() {
 		try {
 			setSubmitting(true);
 			setErrorMessage('');
-			await apiRequest('/allocation/tasks', {
-				method: 'POST',
-				body: JSON.stringify({
+			const createdTask = await createTask<CreatedTaskResponse>({
 					...createForm,
 					estimatedHours: Number(createForm.estimatedHours),
 					priority: Number(createForm.priority),
-				}),
 			});
 			setCreateForm((current) => ({ ...current, title: '', description: '' }));
-			setSuccessMessage('Task created and added to the backlog.');
+			setSuccessMessage('Task created and added to the task list.');
 			await loadAllocation();
+			setSelectedTaskId(createdTask.id);
 		} catch (requestError) {
 			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to create task.');
 		} finally {
@@ -495,10 +533,10 @@ export function MAssignTask() {
 						<form className="assign-create-form" onSubmit={handleCreateTask}>
 							<div className="assign-create-heading">
 								<div>
-									<strong>Create Backlog Task</strong>
+									<strong>Create Task</strong>
 									<span>Add a task to a project before dispatching it.</span>
 								</div>
-								<button type="submit" className="assign-create-submit" disabled={submitting || !allocation?.projects.length}>
+								<button type="submit" className="assign-create-submit" disabled={submitting || !projects.length}>
 									<Plus size={16} /> Create Task
 								</button>
 							</div>
@@ -511,12 +549,15 @@ export function MAssignTask() {
 									<span>Project</span>
 									<select required value={createForm.projectId} onChange={(event) => setCreateForm({ ...createForm, projectId: event.target.value })}>
 										<option value="">Select project</option>
-										{allocation?.projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+										{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
 									</select>
 								</label>
 								<label className="assign-create-field">
 									<span>Department</span>
-									<input placeholder="e.g. Backend" value={createForm.department} onChange={(event) => setCreateForm({ ...createForm, department: event.target.value })} />
+									<select required value={createForm.department} onChange={(event) => setCreateForm({ ...createForm, department: event.target.value })}>
+										<option value="">Select department</option>
+										{departments.map((department) => <option key={department.id} value={department.name}>{department.name}</option>)}
+									</select>
 								</label>
 								<label className="assign-create-field compact-field">
 									<span>Estimate (hours)</span>
@@ -528,6 +569,7 @@ export function MAssignTask() {
 										<option value="1">Urgent</option>
 										<option value="2">High</option>
 										<option value="3">Medium</option>
+										<option value="4">Low</option>
 									</select>
 								</label>
 								<label className="assign-create-field compact-field">
@@ -555,7 +597,7 @@ export function MAssignTask() {
 										<span className="assign-step-dot task-dot" />
 
 										<h2>
-											1. Select Backlog Task
+												1. Select Task
 										</h2>
 
 									</div>

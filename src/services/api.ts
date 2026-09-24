@@ -1,6 +1,29 @@
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
 
-export async function apiRequest<T>(
+type LoginPayload = {
+  email: FormDataEntryValue | null;
+  password: FormDataEntryValue | null;
+  teamName: FormDataEntryValue | null;
+  department: FormDataEntryValue | null;
+  departmentProjectId: FormDataEntryValue | null;
+};
+
+type RegisterPayload = LoginPayload & {
+  fullName: FormDataEntryValue | null;
+  role: string;
+};
+
+type CreateTaskPayload = {
+  title: string;
+  description: string;
+  projectId: string;
+  department: string;
+  sprint: string;
+  estimatedHours: number;
+  priority: number;
+};
+
+async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
@@ -35,4 +58,56 @@ export async function apiRequest<T>(
   }
 
   return data;
+}
+
+export function login<T>(payload: LoginPayload) {
+  return apiRequest<T>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function register(payload: RegisterPayload) {
+  return apiRequest('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getCurrentUser<T>() {
+  return apiRequest<T>('/auth/me');
+}
+
+export function getDepartments<T>() {
+  return apiRequest<T>('/departments');
+}
+
+export function getEmployees<T>() {
+  return apiRequest<T>('/employees');
+}
+
+export function getTasks<T>() {
+  return apiRequest<T>('/tasks');
+}
+
+export function getProjects<T>() {
+  return apiRequest<T>('/projects');
+}
+
+export function getAllocation<T>() {
+  return apiRequest<T>('/allocation');
+}
+
+export function createTask<T = unknown>(payload: CreateTaskPayload) {
+  return apiRequest<T>('/allocation/tasks', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function assignTask(taskId: string, userId: string) {
+  return apiRequest(`/allocation/tasks/${taskId}/assign`, {
+    method: 'POST',
+    body: JSON.stringify({ userId }),
+  });
 }

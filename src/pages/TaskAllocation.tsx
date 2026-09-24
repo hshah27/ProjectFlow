@@ -16,7 +16,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { apiRequest } from "../services/api";
+import { assignTask, getAllocation } from "../services/api";
 import { getUserName } from "./DashboardLayout";
 
 type MemberStatus = "Overloaded" | "Optimal" | "Available";
@@ -55,10 +55,10 @@ type AllocationResponse = {
   metrics: AllocationMetrics;
   members: Array<{
     id: string;
-    initials: string;
-    name: string;
+    fullName: string;
     role: string;
-    squad: string;
+    teamName: string | null;
+    department: string | null;
     hours: number;
     capacity: number;
     status: MemberStatus;
@@ -789,10 +789,7 @@ function UnassignedQueue({
     if (!userId) return;
     setAssigningTask(taskId);
     try {
-      await apiRequest(`/allocation/tasks/${taskId}/assign`, {
-        method: "POST",
-        body: JSON.stringify({ userId }),
-      });
+      await assignTask(taskId, userId);
       const selectedMember = queue
         .flatMap((item) => item.options)
         .find((option) => option.id === userId);
@@ -901,11 +898,24 @@ export function MTaskAllocation() {
   const loadAllocation = async () => {
     try {
       setError("");
-      const data = await apiRequest<AllocationResponse>("/allocation");
+      const data = await getAllocation<AllocationResponse>();
       setAllocation({
         metrics: data.metrics,
         members: data.members.map((member) => ({
-          ...member,
+          id: member.id,
+          initials: member.fullName
+            .split(" ")
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0])
+            .join("")
+            .toUpperCase(),
+          name: member.fullName,
+          role: member.role,
+          squad: member.teamName ?? member.department ?? "Unassigned squad",
+          hours: member.hours,
+          capacity: member.capacity,
+          status: member.status,
           tasks: member.tasks.map((task) => [
             task.task,
             task.hours,
