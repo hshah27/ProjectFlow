@@ -517,6 +517,7 @@ function Sidebar() {
         <button
           type="button"
           className="pf-burnout-new-project"
+          onClick={() => navigate("/manager/new-project")}
         >
           <Icon name="plus" />
           New Project

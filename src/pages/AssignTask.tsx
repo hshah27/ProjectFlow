@@ -206,6 +206,7 @@ function ManagerSidebar() {
 				<button
 					type="button"
 					className="assign-manager-new-project"
+					onClick={() => navigate('/manager/new-project')}
 				>
 					<Plus size={17} />
 					<span>New Project</span>

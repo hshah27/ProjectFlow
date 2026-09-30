@@ -173,6 +173,9 @@ function Sidebar({ role }: { role: Role }) {
 					<button
 						type="button"
 						className="new-project"
+						onClick={() =>
+							nav('/manager/new-project')
+						}
 					>
 						<Plus />
 						New Project

@@ -152,7 +152,7 @@ function Sidebar() {
         <button
           type="button"
           className="manager-new-project-button manager-animated-sidebar-button"
-          onClick={() => navigate("/manager-dashboard")}
+          onClick={() => navigate("/manager/new-project")}
         >
           <Plus size={20} />
           <span>New Project</span>

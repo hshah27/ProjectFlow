@@ -215,7 +215,7 @@ export function ProfilePage() {
               type="button"
               className="profile-new-project"
               onClick={() =>
-                navigate('/manager-dashboard')
+                navigate('/manager/new-project')
               }
             >
               + New Project
