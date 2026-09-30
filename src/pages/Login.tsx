@@ -1,20 +1,18 @@
 import { FormEvent, useState } from 'react';
 import {
   ArrowRight,
-  Building2,
   Eye,
   EyeOff,
   LockKeyhole,
   Mail,
   ShieldCheck,
   User,
-  Users,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { Brand } from '../components/Brand';
 import { VisualPanel } from '../components/VisualPanel';
-import { login } from '../services/api';
+import { login, storeAuth } from '../services/api';
 import { Role } from '../types/auth';
 
 export function LoginPage({ role }: { role: Role }) {
@@ -34,11 +32,8 @@ export function LoginPage({ role }: { role: Role }) {
         token: string;
         user: { fullName: string; role: string };
       }>({
-          email: form.get('email'),
-          password: form.get('password'),
-          teamName: form.get('teamName'),
-          department: form.get('department'),
-          departmentProjectId: form.get('departmentProjectId'),
+        email: form.get('email'),
+        password: form.get('password'),
       });
 
       if (data.user.role.toLowerCase() !== role) {
@@ -47,8 +42,7 @@ export function LoginPage({ role }: { role: Role }) {
         );
       }
 
-      localStorage.setItem('projectflow_token', data.token);
-      localStorage.setItem('projectflow_user', JSON.stringify(data.user));
+      storeAuth(data.token, data.user, form.get('remember') === 'on');
       nav(role === 'employee' ? '/employee-dashboard' : '/manager-dashboard');
     } catch (requestError) {
       setError(
@@ -113,42 +107,9 @@ export function LoginPage({ role }: { role: Role }) {
                 </button>
               </div>
             </label>
-            <label>
-              Team Name
-              <div className="input">
-                <Users />
-                <input
-                  name="teamName"
-                  required
-                  placeholder="e.g. Engineering Alpha"
-                />
-              </div>
-            </label>
-            <label>
-              Department
-              <div className="input">
-                <Building2 />
-                <input
-                  name="department"
-                  required
-                  placeholder="e.g. Senior Backend"
-                />
-              </div>
-            </label>
-            <label>
-              Department / Project ID
-              <div className="input strong">
-                <Building2 />
-                <input
-                  name="departmentProjectId"
-                  required
-                  defaultValue="DEP-7734"
-                />
-              </div>
-            </label>
             <div className="form-row">
               <label className="check">
-                <input type="checkbox" /> Remember me
+                <input name="remember" type="checkbox" /> Remember me
               </label>
               <button
                 type="button"

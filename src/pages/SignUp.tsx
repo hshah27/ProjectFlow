@@ -9,7 +9,6 @@ import {
   Mail,
   RotateCcw,
   User,
-  Users,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -104,13 +103,11 @@ export function SignupPage({ role }: { role: Role }) {
 
     try {
       await register({
-          fullName: form.get('name'),
-          email: form.get('email'),
-          password: form.get('password'),
-          role,
-          teamName: form.get('teamName'),
-          department: form.get('department'),
-          departmentProjectId: form.get('departmentProjectId'),
+        fullName: form.get('name'),
+        email: form.get('email'),
+        password: form.get('password'),
+        role,
+        department: form.get('department'),
       });
 
       nav(`/${role}/account-created`);
@@ -166,20 +163,6 @@ export function SignupPage({ role }: { role: Role }) {
           </label>
 
           <label>
-            Team Name
-
-            <div className="input">
-              <Users />
-
-              <input
-                name="teamName"
-                required
-                placeholder="e.g. Engineering Alpha"
-              />
-            </div>
-          </label>
-
-          <label>
             Department
 
             <div className="input">
@@ -189,20 +172,6 @@ export function SignupPage({ role }: { role: Role }) {
                 name="department"
                 required
                 placeholder="e.g. Senior Backend Engineer"
-              />
-            </div>
-          </label>
-
-          <label>
-            Department / Project ID
-
-            <div className="input">
-              <Building2 />
-
-              <input
-                name="departmentProjectId"
-                required
-                placeholder="e.g. DEP-7734"
               />
             </div>
           </label>

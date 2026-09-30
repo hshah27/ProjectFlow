@@ -1,16 +1,50 @@
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
+const TOKEN_KEY = 'projectflow_token';
+const USER_KEY = 'projectflow_user';
+
+export function getAuthToken() {
+  return (
+    localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY)
+  );
+}
+
+export function getStoredUser<T>() {
+  const storedUser =
+    localStorage.getItem(USER_KEY) ?? sessionStorage.getItem(USER_KEY);
+
+  return storedUser ? (JSON.parse(storedUser) as T) : null;
+}
+
+export function storeAuth(
+  token: string,
+  user: unknown,
+  remember: boolean
+) {
+  const storage = remember ? localStorage : sessionStorage;
+  const otherStorage = remember ? sessionStorage : localStorage;
+
+  otherStorage.removeItem(TOKEN_KEY);
+  otherStorage.removeItem(USER_KEY);
+  storage.setItem(TOKEN_KEY, token);
+  storage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+export function clearAuth() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(USER_KEY);
+}
 
 type LoginPayload = {
   email: FormDataEntryValue | null;
   password: FormDataEntryValue | null;
-  teamName: FormDataEntryValue | null;
-  department: FormDataEntryValue | null;
-  departmentProjectId: FormDataEntryValue | null;
 };
 
 type RegisterPayload = LoginPayload & {
   fullName: FormDataEntryValue | null;
   role: string;
+  department: FormDataEntryValue | null;
 };
 
 type CreateTaskPayload = {
@@ -27,7 +61,7 @@ async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = localStorage.getItem('projectflow_token');
+  const token = getAuthToken();
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
