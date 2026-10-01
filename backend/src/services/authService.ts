@@ -13,16 +13,11 @@ export const registerSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters.'),
   role: z.enum(['employee', 'manager', 'admin']).default('employee'),
   department: z.string().trim().min(1, 'Department is required.'),
-  teamName: z.string().trim().min(1, 'Team name is required.'),
-  departmentProjectId: z.string().trim().min(1, 'Department/project ID is required.'),
 });
 
 export const loginSchema = z.object({
   email: z.string().trim().email('A valid email is required.'),
   password: z.string().min(1, 'Password is required.'),
-  department: z.string().trim().min(1, 'Department is required.'),
-  teamName: z.string().trim().min(1, 'Team name is required.'),
-  departmentProjectId: z.string().trim().min(1, 'Department/project ID is required.'),
 });
 
 const userSelect = {
@@ -59,19 +54,11 @@ export async function register(input: RegisterInput) {
     throw new AppError(409, 'An account with this email already exists.', 'EMAIL_EXISTS');
   }
 
-  const [department, team] = await Promise.all([
-    prisma.department.upsert({
-      where: { name: input.department },
-      update: {},
-      create: { name: input.department },
-    }),
-    prisma.team.upsert({
-      where: { name: input.teamName },
-      update: {},
-      create: { name: input.teamName },
-    }),
-  ]);
-
+  const department = await prisma.department.upsert({
+    where: { name: input.department },
+    update: {},
+    create: { name: input.department },
+  });
   const passwordHash = await bcrypt.hash(input.password, 12);
   const role = input.role === 'manager' ? Role.MANAGER : input.role === 'admin' ? Role.ADMIN : Role.EMPLOYEE;
   const user = await prisma.user.create({
@@ -81,10 +68,9 @@ export async function register(input: RegisterInput) {
       passwordHash,
       role,
       department: input.department,
-      teamName: input.teamName,
-      departmentProjectId: input.departmentProjectId,
+      teamName: null,
+      departmentProjectId: null,
       departmentRelation: { connect: { id: department.id } },
-      team: { connect: { id: team.id } },
     },
     select: userSelect,
   });
@@ -94,12 +80,8 @@ export async function register(input: RegisterInput) {
 
 export async function login(input: LoginInput) {
   const user = await prisma.user.findUnique({ where: { email: input.email.toLowerCase() } });
-  const workspaceDetailsMatch =
-    user?.teamName?.toLowerCase() === input.teamName.toLowerCase() &&
-    user?.department?.toLowerCase() === input.department.toLowerCase() &&
-    user?.departmentProjectId?.toLowerCase() === input.departmentProjectId.toLowerCase();
 
-  if (!user || !(await bcrypt.compare(input.password, user.passwordHash)) || !workspaceDetailsMatch) {
+  if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
     throw new AppError(401, 'Invalid credentials.', 'INVALID_CREDENTIALS');
   }
 

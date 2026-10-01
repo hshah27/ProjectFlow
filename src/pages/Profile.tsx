@@ -16,7 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { getCurrentUser } from '../services/api';
+import { clearAuth, getAuthToken, getCurrentUser, getStoredUser } from '../services/api';
 import { Role } from '../types/auth';
 
 type Profile = {
@@ -44,11 +44,9 @@ type NavItem = {
 
 function getRole(): Role {
   try {
-    const user = JSON.parse(
-      localStorage.getItem('projectflow_user') ?? '{}'
-    ) as {
+    const user = getStoredUser<{
       role?: string;
-    };
+    }>() ?? {};
 
     return user.role?.toLowerCase() === 'manager'
       ? 'manager'
@@ -110,7 +108,7 @@ export function ProfilePage() {
     : employeeNavItems;
 
   useEffect(() => {
-    if (!localStorage.getItem('projectflow_token')) {
+    if (!getAuthToken()) {
       navigate('/employee/login', { replace: true });
       return;
     }
@@ -118,7 +116,7 @@ export function ProfilePage() {
     getCurrentUser<{ user: Profile }>()
       .then((data) => setProfile(data.user))
       .catch((requestError: unknown) => {
-        localStorage.removeItem('projectflow_token');
+        clearAuth();
 
         setError(
           requestError instanceof Error
@@ -129,8 +127,7 @@ export function ProfilePage() {
   }, [navigate]);
 
   const handleLogout = () => {
-    localStorage.removeItem('projectflow_token');
-    localStorage.removeItem('projectflow_user');
+    clearAuth();
 
     navigate(
       isManager ? '/manager/login' : '/employee/login',

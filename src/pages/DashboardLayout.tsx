@@ -16,6 +16,7 @@ import {
 } from 'react-router-dom';
 
 import { Brand } from '../components/Brand';
+import { getStoredUser } from '../services/api';
 
 type Role = 'employee' | 'manager';
 
@@ -198,13 +199,9 @@ function Sidebar({ role }: { role: Role }) {
 
 export function getUserName() {
 	try {
-		const user = JSON.parse(
-			localStorage.getItem(
-				'projectflow_user',
-			) ?? '{}',
-		) as {
+		const user = getStoredUser<{
 			fullName?: string;
-		};
+		}>() ?? {};
 
 		return (
 			user.fullName?.trim() ||
