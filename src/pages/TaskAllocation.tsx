@@ -301,6 +301,7 @@ function Sidebar() {
         <button
           type="button"
           className="pf-allocation-new-project"
+          onClick={() => navigate("/manager/new-project")}
         >
           <Plus />
           <span>New Project</span>

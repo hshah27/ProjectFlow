@@ -8,6 +8,7 @@ import { MTaskAllocation } from './pages/TaskAllocation';
 import { MAssignTask } from './pages/AssignTask';
 import { BurnoutDetection } from './pages/BurnoutDetection';
 import { ProfilePage } from './pages/Profile';
+import { NewProject } from './pages/NewProject';
 
 export default function App() {
 	return (
@@ -93,6 +94,12 @@ export default function App() {
 			<Route
 				path="/manager/burnout-detection"
 				element={<BurnoutDetection />}
+			/>
+
+			{/* New Project */}
+			<Route
+				path="/manager/new-project"
+				element={<NewProject />}
 			/>
 
 			<Route
