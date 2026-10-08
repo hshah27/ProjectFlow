@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Bell,
   CalendarDays,
@@ -9,31 +9,73 @@ import {
   LogOut,
   Plus,
   Rocket,
-  Save,
   Settings,
   ShieldCheck,
   Tag,
-  Trash2,
   TrendingUp,
   Users,
   Zap,
+  type LucideIcon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 type ProjectStatus =
   | "Planning"
   | "In Progress"
-  | "On Track"
-  | "At Risk"
   | "Completed";
+
+type ProjectPriority = "Urgent" | "High" | "Medium" | "Low";
 
 const STATUS_OPTIONS: ProjectStatus[] = [
   "Planning",
   "In Progress",
-  "On Track",
-  "At Risk",
   "Completed",
 ];
+
+const PRIORITY_OPTIONS: ProjectPriority[] = [
+  "Urgent",
+  "High",
+  "Medium",
+  "Low",
+];
+
+type NavigationItem = {
+  label: string;
+  path: string;
+  Icon: LucideIcon;
+};
+
+const SIDEBAR_ITEMS: NavigationItem[] = [
+  { label: "Overview", path: "/manager-dashboard", Icon: LayoutDashboard },
+  { label: "Project Timeline", path: "/manager-dashboard", Icon: TrendingUp },
+  { label: "Team Workload", path: "/manager/task-allocation", Icon: Users },
+  { label: "Burnout Detection", path: "/manager/burnout-detection", Icon: Zap },
+];
+
+const HEADER_ITEMS = [
+  { label: "Dashboard", path: "/manager-dashboard" },
+  { label: "Projects", path: "/manager/new-project", active: true },
+  { label: "Team", path: "/manager/task-allocation" },
+  { label: "Reports", path: "/manager-dashboard" },
+];
+
+function getTodayDate() {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${today.getFullYear()}-${month}-${day}`;
+}
+
+function getNextDate(date: string) {
+  if (!date) {
+    return "";
+  }
+
+  const nextDate = new Date(`${date}T00:00:00Z`);
+  nextDate.setUTCDate(nextDate.getUTCDate() + 1);
+  return nextDate.toISOString().slice(0, 10);
+}
 
 function ProjectIcon() {
   return (
@@ -60,41 +102,17 @@ function Sidebar() {
         </div>
 
         <nav className="new-project-sidebar-nav" aria-label="Manager Sidebar">
-          <button
-            type="button"
-            className="new-project-nav-item"
-            onClick={() => navigate("/manager-dashboard")}
-          >
-            <LayoutDashboard size={18} strokeWidth={1.8} />
-            <span>Overview</span>
-          </button>
-
-          <button
-            type="button"
-            className="new-project-nav-item"
-            onClick={() => navigate("/manager-dashboard")}
-          >
-            <TrendingUp size={18} strokeWidth={1.8} />
-            <span>Project Timeline</span>
-          </button>
-
-          <button
-            type="button"
-            className="new-project-nav-item"
-            onClick={() => navigate("/manager/task-allocation")}
-          >
-            <Users size={18} strokeWidth={1.8} />
-            <span>Team Workload</span>
-          </button>
-
-          <button
-            type="button"
-            className="new-project-nav-item"
-            onClick={() => navigate("/manager/burnout-detection")}
-          >
-            <Zap size={18} strokeWidth={1.8} />
-            <span>Burnout Detection</span>
-          </button>
+          {SIDEBAR_ITEMS.map(({ label, path, Icon }) => (
+            <button
+              key={label}
+              type="button"
+              className="new-project-nav-item"
+              onClick={() => navigate(path)}
+            >
+              <Icon size={18} strokeWidth={1.8} />
+              <span>{label}</span>
+            </button>
+          ))}
         </nav>
       </div>
 
@@ -136,37 +154,19 @@ function Header() {
         </button>
 
         <nav className="new-project-header-nav" aria-label="Top Navigation">
-          <button
-            type="button"
-            className="new-project-header-nav-item"
-            onClick={() => navigate("/manager-dashboard")}
-          >
-            Dashboard
-          </button>
-
-          <button
-            type="button"
-            className="new-project-header-nav-item new-project-header-nav-active"
-            onClick={() => navigate("/manager/new-project")}
-          >
-            Projects
-          </button>
-
-          <button
-            type="button"
-            className="new-project-header-nav-item"
-            onClick={() => navigate("/manager/task-allocation")}
-          >
-            Team
-          </button>
-
-          <button
-            type="button"
-            className="new-project-header-nav-item"
-            onClick={() => navigate("/manager-dashboard")}
-          >
-            Reports
-          </button>
+          {HEADER_ITEMS.map(({ label, path, active }) => (
+            <button
+              key={label}
+              type="button"
+              className={`new-project-header-nav-item ${
+                active ? "new-project-header-nav-active" : ""
+              }`}
+              onClick={() => navigate(path)}
+              aria-current={active ? "page" : undefined}
+            >
+              {label}
+            </button>
+          ))}
         </nav>
       </div>
 
@@ -205,6 +205,7 @@ function Header() {
 
 export function NewProject() {
   const navigate = useNavigate();
+  const [todayDate] = useState(getTodayDate);
 
   const [projectName, setProjectName] = useState(
     "Real-time Identity & Stream Analytics",
@@ -213,39 +214,38 @@ export function NewProject() {
     "Unify identity resolution across 14 data streams into a single streaming warehouse. Real-time latency must remain <120ms with multi-tenant governance compliance.",
   );
   const [status, setStatus] = useState<ProjectStatus>("Planning");
-  const [startDate, setStartDate] = useState("2024-10-01");
-  const [dueDate, setDueDate] = useState("2025-01-31");
+  const [priority, setPriority] = useState<ProjectPriority | "">("");
+  const [startDate, setStartDate] = useState(() => todayDate);
+  const [dueDate, setDueDate] = useState(() => getNextDate(todayDate));
   const [toast, setToast] = useState("");
+  const toastTimeoutRef = useRef<number | null>(null);
 
   const projectId = "PRJ-2024-089";
   const managerId = "MGR-402";
-
-  const generatedProjectKey = useMemo(() => {
-    const initials = projectName
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((word) => word[0])
-      .join("")
-      .toUpperCase();
-
-    return initials.length >= 2 ? `${initials}-2024` : "PRJ-2024";
-  }, [projectName]);
-
-  const jsonPayload = {
-    id: projectId,
-    name: projectName,
-    description,
-    status,
-    startDate,
-    dueDate,
-    managerId,
-  };
+  const minimumDueDate = getNextDate(startDate);
+  const hasValidTimeline = Boolean(
+    startDate && dueDate && dueDate > startDate,
+  );
 
   const showToast = (message: string) => {
+    if (toastTimeoutRef.current !== null) {
+      window.clearTimeout(toastTimeoutRef.current);
+    }
+
     setToast(message);
-    window.setTimeout(() => setToast(""), 2600);
+    toastTimeoutRef.current = window.setTimeout(() => {
+      setToast("");
+      toastTimeoutRef.current = null;
+    }, 2600);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current !== null) {
+        window.clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const copyText = async (value: string, message: string) => {
     try {
@@ -257,7 +257,24 @@ export function NewProject() {
   };
 
   const handleCreateProject = () => {
+    if (!hasValidTimeline) {
+      showToast("Due date must be after the start date.");
+      return;
+    }
+
     showToast("Project created successfully.");
+  };
+
+  const handleStartDateChange = (value: string) => {
+    if (value && value < todayDate) {
+      return;
+    }
+
+    setStartDate(value);
+
+    if (dueDate && value && dueDate <= value) {
+      setDueDate(getNextDate(value));
+    }
   };
 
   const handleDiscard = () => {
@@ -279,10 +296,7 @@ export function NewProject() {
                   <span>PROJECTS</span>
                   <span>/</span>
                   <span className="new-project-breadcrumb-current">
-                    NEW INITIATIVE WORKSPACE
-                  </span>
-                  <span className="new-project-draft-badge">
-                    DRAFT · AUTO-SAVED
+                    NEW PROJECT
                   </span>
                 </div>
 
@@ -295,24 +309,6 @@ export function NewProject() {
               </div>
 
               <div className="new-project-heading-actions">
-                <button
-                  type="button"
-                  className="new-project-action"
-                  onClick={handleDiscard}
-                >
-                  <Trash2 size={15} />
-                  Discard Draft
-                </button>
-
-                <button
-                  type="button"
-                  className="new-project-action"
-                  onClick={() => showToast("Project saved as a template.")}
-                >
-                  <Save size={15} />
-                  Save as Template
-                </button>
-
                 <button
                   type="button"
                   className="new-project-action new-project-action-primary"
@@ -339,16 +335,12 @@ export function NewProject() {
                         </p>
                       </div>
                     </div>
-
-                    <span className="new-project-validation">
-                      Schema Validated
-                    </span>
                   </div>
 
                   <div className="new-project-form-grid">
                     <div className="new-project-form-field">
                       <label className="new-project-label">
-                        <span>
+                        <span id="project-id-label">
                           Project ID (<code>id</code>){" "}
                           <span className="new-project-required">*</span>
                         </span>
@@ -358,16 +350,18 @@ export function NewProject() {
                         <Tag size={14} />
 
                         <input
+                          id="project-id"
                           className="new-project-input"
                           value={projectId}
                           readOnly
-                          aria-label="Project ID"
+                          aria-labelledby="project-id-label"
                         />
 
                         <button
                           type="button"
                           className="new-project-copy-button"
                           title="Copy Project ID"
+                          aria-label="Copy Project ID"
                           onClick={() =>
                             copyText(projectId, "Project ID copied.")
                           }
@@ -424,7 +418,8 @@ export function NewProject() {
                     <div className="new-project-form-field new-project-form-field-full">
                       <label className="new-project-label">
                         <span>
-                          Project Status (<code>status</code>)
+                          Project Status (<code>status</code>){" "}
+                          <span className="new-project-required">*</span>
                         </span>
                       </label>
 
@@ -449,22 +444,29 @@ export function NewProject() {
                     <div className="new-project-form-field new-project-form-field-full">
                       <label className="new-project-label">
                         <span>
-                          Generated Project Key{" "}
-                          <code>derived</code>
+                          Priority (<code>priority</code>){" "}
+                          <span className="new-project-optional">(optional)</span>
                         </span>
                       </label>
 
-                      <div className="new-project-input-wrap">
-                        <Tag size={14} />
-
-                        <input
-                          className="new-project-input"
-                          value={generatedProjectKey}
-                          readOnly
-                          aria-label="Generated Project Key"
-                        />
+                      <div className="new-project-status-row">
+                        {PRIORITY_OPTIONS.map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            className={`new-project-status ${
+                              priority === option
+                                ? "new-project-status-active"
+                                : ""
+                            }`}
+                            onClick={() => setPriority(option)}
+                          >
+                            {option}
+                          </button>
+                        ))}
                       </div>
                     </div>
+
                   </div>
                 </section>
 
@@ -498,7 +500,10 @@ export function NewProject() {
                           className="new-project-input new-project-date-input"
                           type="date"
                           value={startDate}
-                          onChange={(event) => setStartDate(event.target.value)}
+                          min={todayDate}
+                          onChange={(event) =>
+                            handleStartDateChange(event.target.value)
+                          }
                         />
                       </div>
                     </div>
@@ -517,9 +522,23 @@ export function NewProject() {
                           className="new-project-input new-project-date-input"
                           type="date"
                           value={dueDate}
-                          onChange={(event) => setDueDate(event.target.value)}
+                          min={minimumDueDate}
+                          aria-invalid={!hasValidTimeline}
+                          onChange={(event) => {
+                            const value = event.target.value;
+
+                            if (!value || value > startDate) {
+                              setDueDate(value);
+                            }
+                          }}
                         />
                       </div>
+
+                      {!hasValidTimeline && (
+                        <p className="new-project-date-error" role="alert">
+                          Due date must be after the start date.
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -588,89 +607,6 @@ export function NewProject() {
                   </div>
                 </section>
 
-                <section className="new-project-json">
-                  <div className="new-project-json-header">
-                    <div className="new-project-json-title">
-                      <Database size={15} />
-                      <h3>JSON Schema Inspector</h3>
-                    </div>
-
-                    <span className="new-project-live-badge">LIVE SYNC</span>
-                  </div>
-
-                  <p className="new-project-json-description">
-                    Exact payload mapped to downstream task dispatchers &amp;
-                    APIs:
-                  </p>
-
-                  <pre className="new-project-json-pre">
-                    <span>{"{"}</span>
-                    {"\n  "}
-                    <span className="new-project-json-key">"id"</span>
-                    {": "}
-                    <span className="new-project-json-string">
-                      {JSON.stringify(jsonPayload.id)}
-                    </span>
-                    {",\n  "}
-                    <span className="new-project-json-key">"name"</span>
-                    {": "}
-                    <span className="new-project-json-string">
-                      {JSON.stringify(jsonPayload.name)}
-                    </span>
-                    {",\n  "}
-                    <span className="new-project-json-key">"description"</span>
-                    {": "}
-                    <span className="new-project-json-string">
-                      {JSON.stringify(jsonPayload.description)}
-                    </span>
-                    {",\n  "}
-                    <span className="new-project-json-key">"status"</span>
-                    {": "}
-                    <span className="new-project-json-string">
-                      {JSON.stringify(jsonPayload.status)}
-                    </span>
-                    {",\n  "}
-                    <span className="new-project-json-key">"startDate"</span>
-                    {": "}
-                    <span className="new-project-json-string">
-                      {JSON.stringify(jsonPayload.startDate)}
-                    </span>
-                    {",\n  "}
-                    <span className="new-project-json-key">"dueDate"</span>
-                    {": "}
-                    <span className="new-project-json-string">
-                      {JSON.stringify(jsonPayload.dueDate)}
-                    </span>
-                    {",\n  "}
-                    <span className="new-project-json-key">"managerId"</span>
-                    {": "}
-                    <span className="new-project-json-string">
-                      {JSON.stringify(jsonPayload.managerId)}
-                    </span>
-                    {"\n}"}
-                  </pre>
-
-                  <div className="new-project-json-footer">
-                    <span className="new-project-schema-valid">
-                      <span className="new-project-schema-dot" />
-                      Schema Validation: 100% Passed
-                    </span>
-
-                    <button
-                      type="button"
-                      className="new-project-copy-json"
-                      onClick={() =>
-                        copyText(
-                          JSON.stringify(jsonPayload, null, 2),
-                          "JSON copied.",
-                        )
-                      }
-                    >
-                      <Copy size={12} />
-                      Copy JSON
-                    </button>
-                  </div>
-                </section>
               </div>
             </div>
 
