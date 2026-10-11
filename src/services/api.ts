@@ -57,6 +57,14 @@ type CreateTaskPayload = {
   priority: number;
 };
 
+export type CreateProjectPayload = {
+  name: string;
+  description?: string;
+  status?: 'PLANNING' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
+  startDate: string;
+  dueDate: string;
+};
+
 async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
@@ -120,12 +128,23 @@ export function getEmployees<T>() {
   return apiRequest<T>('/employees');
 }
 
+export function getManagers<T>() {
+  return apiRequest<T>('/employees/managers');
+}
+
 export function getTasks<T>() {
   return apiRequest<T>('/tasks');
 }
 
 export function getProjects<T>() {
-  return apiRequest<T>('/projects');
+  return apiRequest<T>('/getprojectlist');
+}
+
+export function createProject<T = unknown>(payload: CreateProjectPayload) {
+  return apiRequest<T>('/createproject', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }
 
 export function getAllocation<T>() {

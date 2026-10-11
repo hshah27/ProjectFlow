@@ -7,15 +7,13 @@ import {
 	Users,
 	Zap,
 	LogOut,
-	Bell,
-	Settings,
 } from 'lucide-react';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { assignTask, createTask, getAllocation, getDepartments, getProjects } from '../services/api';
-import { getUserName } from './DashboardLayout';
+import { AppNavbar } from '../components/AppNavbar';
 
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
 
@@ -232,89 +230,6 @@ function ManagerSidebar() {
    MANAGER TOPBAR
 ========================================================= */
 
-function ManagerTopbar() {
-	const navigate = useNavigate();
-	const userName = getUserName();
-
-	return (
-		<header className="assign-manager-topbar">
-
-			<div className="assign-manager-topbar-left">
-
-				<span className="assign-manager-topbar-brand">
-					ProjectFlow
-				</span>
-
-				<nav className="assign-manager-topbar-nav">
-
-					<button
-						type="button"
-						className="assign-manager-topbar-item"
-					>
-						Dashboard
-					</button>
-
-					<button
-						type="button"
-						className="assign-manager-topbar-item"
-					>
-						Projects
-					</button>
-
-					<button
-						type="button"
-						className="assign-manager-topbar-item active"
-					>
-						Team
-					</button>
-
-					<button
-						type="button"
-						className="assign-manager-topbar-item"
-					>
-						Reports
-					</button>
-
-				</nav>
-			</div>
-
-			<div className="assign-manager-topbar-right">
-
-				<button
-					type="button"
-					className="assign-manager-icon-button"
-					aria-label="Notifications"
-				>
-					<Bell size={18} />
-
-					<span className="assign-manager-notification-dot" />
-				</button>
-
-				<button
-					type="button"
-					className="assign-manager-icon-button"
-					aria-label="Settings"
-				>
-					<Settings size={18} />
-				</button>
-
-				<div className="assign-manager-topbar-divider" />
-
-				<button
-					type="button"
-					className="assign-manager-avatar"
-					onClick={() => navigate('/profile')}
-					aria-label="Profile"
-				>
-					{userName.charAt(0).toUpperCase()}
-				</button>
-
-			</div>
-
-		</header>
-	);
-}
-
 /* =========================================================
    MAIN PAGE
 ========================================================= */
@@ -482,7 +397,7 @@ export function MAssignTask() {
 
 			<section className="assign-manager-main">
 
-				<ManagerTopbar />
+				<AppNavbar active="team" />
 
 				<div className="assign-manager-content">
 

@@ -1,8 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { AppNavbar } from "../components/AppNavbar";
 import { Settings, Bell } from "lucide-react";
-
-import { getUserName } from "./DashboardLayout";
 
 type IconName =
   | "dashboard"
@@ -535,81 +534,6 @@ function Sidebar() {
         </button>
       </div>
     </aside>
-  );
-}
-
-function Header() {
-  const navigate = useNavigate();
-  const userName = getUserName();
-
-  return (
-    <header className="pf-burnout-header pf-burnout-animated-header">
-      <div className="pf-burnout-header-left">
-        <span className="pf-burnout-header-brand">
-          ProjectFlow
-        </span>
-
-        <nav className="pf-burnout-header-nav">
-          <button
-            type="button"
-            className="pf-burnout-header-nav-item"
-          >
-            Dashboard
-          </button>
-
-          <button
-            type="button"
-            className="pf-burnout-header-nav-item"
-          >
-            Projects
-          </button>
-
-          <button
-            type="button"
-            className="pf-burnout-header-nav-active"
-          >
-            Team
-          </button>
-
-          <button
-            type="button"
-            className="pf-burnout-header-nav-item"
-          >
-            Reports
-          </button>
-        </nav>
-      </div>
-
-      <div className="pf-burnout-header-right">
-        <button
-          type="button"
-          className="pf-burnout-icon-button pf-burnout-icon-hover"
-          aria-label="Notifications"
-        >
-          <Icon name="bell" />
-          <span className="pf-burnout-notification-dot" />
-        </button>
-
-        <button
-          type="button"
-          className="pf-burnout-icon-button pf-burnout-icon-hover"
-          aria-label="Settings"
-        >
-          <Icon name="settings" />
-        </button>
-
-        <div className="pf-burnout-header-divider" />
-
-        <button
-          type="button"
-          className="pf-burnout-avatar pf-burnout-avatar-hover"
-          onClick={() => navigate("/profile")}
-          aria-label="Profile"
-        >
-          {userName.charAt(0).toUpperCase()}
-        </button>
-      </div>
-    </header>
   );
 }
 
@@ -1186,7 +1110,7 @@ export function BurnoutDetection() {
       <Sidebar />
 
       <div className="pf-burnout-wrapper">
-        <Header />
+        <AppNavbar active="team" />
 
         <main className="pf-burnout-main">
           <section className="pf-burnout-page-heading pf-burnout-heading-animated">

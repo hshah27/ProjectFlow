@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
-  Bell,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
@@ -18,14 +17,13 @@ import {
   Menu,
   Plus,
   RefreshCw,
-  Settings,
   TrendingUp,
   UserRound,
   Users,
   Zap,
 } from "lucide-react";
 
-import { getUserName } from "./DashboardLayout";
+import { AppNavbar } from "../components/AppNavbar";
 
 /* =========================================================
    TYPES
@@ -174,87 +172,6 @@ function Sidebar() {
 /* =========================================================
    TOPBAR
 ========================================================= */
-
-function Topbar() {
-  const navigate = useNavigate();
-  const userName = getUserName();
-
-  return (
-    <header className="manager-topbar manager-animated-topbar">
-      <div className="manager-topbar-left">
-        <div className="manager-topbar-logo manager-topbar-logo-animated">
-          ProjectFlow
-        </div>
-
-        <nav className="manager-top-navigation">
-          <button
-            type="button"
-            className="manager-top-link manager-top-link-active manager-animated-top-link"
-            onClick={() => navigate("/manager-dashboard")}
-          >
-            Dashboard
-          </button>
-
-          <button
-            type="button"
-            className="manager-top-link manager-animated-top-link"
-            onClick={() => navigate("/manager-dashboard")}
-          >
-            Projects
-          </button>
-
-          <button
-            type="button"
-            className="manager-top-link manager-animated-top-link"
-            onClick={() => navigate("/manager/task-allocation")}
-          >
-            Team
-          </button>
-
-          <button
-            type="button"
-            className="manager-top-link manager-animated-top-link"
-            onClick={() => navigate("/manager-dashboard")}
-          >
-            Reports
-          </button>
-        </nav>
-      </div>
-
-      <div className="manager-topbar-right">
-        <button
-          type="button"
-          className="manager-header-icon-button manager-animated-icon-button"
-          aria-label="Notifications"
-        >
-          <Bell size={18} />
-          <span className="manager-notification-dot manager-notification-pulse" />
-        </button>
-
-        <button
-          type="button"
-          className="manager-header-icon-button manager-animated-icon-button"
-          aria-label="Settings"
-        >
-          <Settings size={18} />
-        </button>
-
-        <div className="manager-header-divider" />
-
-        <button
-          type="button"
-          className="manager-profile-button manager-animated-profile"
-          onClick={() => navigate("/profile")}
-          aria-label="Open profile"
-        >
-          <span className="manager-profile-avatar">
-            {userName.charAt(0).toUpperCase()}
-          </span>
-        </button>
-      </div>
-    </header>
-  );
-}
 
 /* =========================================================
    KPI CARD
@@ -862,7 +779,7 @@ export function ManagerDashboard() {
       <Sidebar />
 
       <div className="manager-main manager-animated-main">
-        <Topbar />
+        <AppNavbar active="dashboard" />
 
         <main className="manager-content manager-animated-content">
           {/* PAGE HEADER */}
