@@ -1,7 +1,8 @@
 import React from "react";
-import { Bell, CheckSquare, HelpCircle, LayoutDashboard, LogOut, Settings, TrendingUp, Users } from "lucide-react";
+import { CheckSquare, HelpCircle, LayoutDashboard, LogOut, TrendingUp, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import { AppNavbar } from "../components/AppNavbar";
 import { getUserName } from "./DashboardLayout";
 
 type IconName =
@@ -145,95 +146,13 @@ function Sidebar() {
   );
 }
 
-function Header() {
-  const navigate = useNavigate();
-
-  const userName = getUserName();
-
-  return (
-    <header className="pf-burnout-header">
-      <div className="pf-burnout-header-left">
-        <span className="pf-burnout-header-brand">
-          ProjectFlow
-        </span>
-
-        <nav className="pf-burnout-header-nav">
-          <button
-            type="button"
-            className="pf-burnout-header-nav-active"
-            onClick={() => navigate("/employee-dashboard")}
-          >
-            Dashboard
-          </button>
-
-          <button
-            type="button"
-            className="pf-burnout-header-nav-item"
-            onClick={() => navigate("/employee-dashboard")}
-          >
-            Projects
-          </button>
-
-          <button
-            type="button"
-            className="pf-burnout-header-nav-item"
-            onClick={() => navigate("/employee-dashboard")}
-          >
-            Team
-          </button>
-
-          <button
-            type="button"
-            className="pf-burnout-header-nav-item"
-            onClick={() => navigate("/employee-dashboard")}
-          >
-            Reports
-          </button>
-        </nav>
-      </div>
-
-      <div className="pf-burnout-header-right">
-        <button
-          type="button"
-          className="pf-burnout-icon-button"
-          aria-label="Notifications"
-        >
-          <Bell size={16} strokeWidth={2} />
-
-          <span className="pf-burnout-notification-dot" />
-        </button>
-
-        <button
-          type="button"
-          className="pf-burnout-icon-button"
-          aria-label="Settings"
-        >
-          <Settings size={16} strokeWidth={2} />
-        </button>
-
-        <div className="pf-burnout-header-divider" />
-
-        <button
-          type="button"
-          className="pf-burnout-avatar"
-          onClick={() => navigate("/profile")}
-          aria-label="Profile"
-          title={`Open ${userName}'s profile`}
-        >
-          {userName.charAt(0).toUpperCase()}
-        </button>
-      </div>
-    </header>
-  );
-}
-
 export function EmployeeDashboard() {
   return (
     <div className="pf-burnout-page pf-employee-dashboard">
       <Sidebar />
 
       <div className="pf-burnout-wrapper">
-        <Header />
+        <AppNavbar active="dashboard" role="employee" />
 
         <main className="pf-burnout-main pf-employee-main">
           <EmployeeContent />

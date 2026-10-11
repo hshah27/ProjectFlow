@@ -1,5 +1,4 @@
 import {
-  Bell,
   Check,
   ChevronDown,
   Download,
@@ -7,7 +6,6 @@ import {
   LayoutDashboard,
   LogOut,
   Plus,
-  Settings,
   TrendingUp,
   Users,
   Zap,
@@ -17,7 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { assignTask, getAllocation } from "../services/api";
-import { getUserName } from "./DashboardLayout";
+import { AppNavbar } from "../components/AppNavbar";
 
 type MemberStatus = "Overloaded" | "Optimal" | "Available";
 
@@ -317,81 +315,6 @@ function Sidebar() {
         </button>
       </div>
     </aside>
-  );
-}
-
-function Header() {
-  const navigate = useNavigate();
-  const userName = getUserName();
-
-  return (
-    <header className="pf-allocation-header pf-allocation-animated-header">
-      <div className="pf-allocation-header-left">
-        <span className="pf-allocation-header-brand">
-          ProjectFlow
-        </span>
-
-        <nav className="pf-allocation-header-nav">
-          <button
-            type="button"
-            className="pf-allocation-header-nav-item"
-          >
-            Dashboard
-          </button>
-
-          <button
-            type="button"
-            className="pf-allocation-header-nav-item"
-          >
-            Projects
-          </button>
-
-          <button
-            type="button"
-            className="pf-allocation-header-nav-active"
-          >
-            Team
-          </button>
-
-          <button
-            type="button"
-            className="pf-allocation-header-nav-item"
-          >
-            Reports
-          </button>
-        </nav>
-      </div>
-
-      <div className="pf-allocation-header-right">
-        <button
-          type="button"
-          className="pf-allocation-icon-button"
-          aria-label="Notifications"
-        >
-          <Bell />
-          <span className="pf-allocation-notification-dot" />
-        </button>
-
-        <button
-          type="button"
-          className="pf-allocation-icon-button pf-allocation-settings-button"
-          aria-label="Settings"
-        >
-          <Settings className="pf-allocation-settings-icon" />
-        </button>
-
-        <div className="pf-allocation-header-divider" />
-
-        <button
-          type="button"
-          className="pf-allocation-avatar"
-          onClick={() => navigate("/profile")}
-          aria-label="Profile"
-        >
-          {userName.charAt(0).toUpperCase()}
-        </button>
-      </div>
-    </header>
   );
 }
 
@@ -963,7 +886,7 @@ export function MTaskAllocation() {
       <Sidebar />
 
       <section className="pf-allocation-main">
-        <Header />
+        <AppNavbar active="team" />
 
         <main className="pf-allocation-content">
           <section className="pf-allocation-heading">

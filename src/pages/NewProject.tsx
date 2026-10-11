@@ -1,23 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Bell,
   CalendarDays,
   Check,
-  Copy,
+  CircleAlert,
   Database,
   LayoutDashboard,
   LogOut,
   Plus,
   Rocket,
-  Settings,
   ShieldCheck,
-  Tag,
   TrendingUp,
   Users,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { AppNavbar } from "../components/AppNavbar";
+import { createProject, getManagers } from "../services/api";
 
 type ProjectStatus =
   | "Planning"
@@ -25,6 +24,26 @@ type ProjectStatus =
   | "Completed";
 
 type ProjectPriority = "Urgent" | "High" | "Medium" | "Low";
+type ToastVariant = "success" | "error";
+
+type Manager = {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  department: string | null;
+  teamName: string | null;
+};
+
+type ManagersResponse = {
+  managers: Manager[];
+};
+
+const API_STATUS_BY_UI_STATUS = {
+  Planning: "PLANNING",
+  "In Progress": "ACTIVE",
+  Completed: "COMPLETED",
+} as const;
 
 const STATUS_OPTIONS: ProjectStatus[] = [
   "Planning",
@@ -52,13 +71,6 @@ const SIDEBAR_ITEMS: NavigationItem[] = [
   { label: "Burnout Detection", path: "/manager/burnout-detection", Icon: Zap },
 ];
 
-const HEADER_ITEMS = [
-  { label: "Dashboard", path: "/manager-dashboard" },
-  { label: "Projects", path: "/manager/new-project", active: true },
-  { label: "Team", path: "/manager/task-allocation" },
-  { label: "Reports", path: "/manager-dashboard" },
-];
-
 function getTodayDate() {
   const today = new Date();
   const month = String(today.getMonth() + 1).padStart(2, "0");
@@ -77,6 +89,16 @@ function getNextDate(date: string) {
   return nextDate.toISOString().slice(0, 10);
 }
 
+function getInitials(fullName: string) {
+  return fullName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
 function ProjectIcon() {
   return (
     <div className="new-project-brand-mark">
@@ -87,7 +109,7 @@ function ProjectIcon() {
   );
 }
 
-function Sidebar() {
+export function Sidebar() {
   const navigate = useNavigate();
 
   return (
@@ -107,7 +129,9 @@ function Sidebar() {
               key={label}
               type="button"
               className="new-project-nav-item"
-              onClick={() => navigate(path)}
+              onClick={() =>
+                navigate(label === "Projects" ? "/manager/projects" : path)
+              }
             >
               <Icon size={18} strokeWidth={1.8} />
               <span>{label}</span>
@@ -139,70 +163,6 @@ function Sidebar() {
   );
 }
 
-function Header() {
-  const navigate = useNavigate();
-
-  return (
-    <header className="new-project-header">
-      <div className="new-project-header-left">
-        <button
-          type="button"
-          className="new-project-header-brand"
-          onClick={() => navigate("/manager-dashboard")}
-        >
-          ProjectFlow
-        </button>
-
-        <nav className="new-project-header-nav" aria-label="Top Navigation">
-          {HEADER_ITEMS.map(({ label, path, active }) => (
-            <button
-              key={label}
-              type="button"
-              className={`new-project-header-nav-item ${
-                active ? "new-project-header-nav-active" : ""
-              }`}
-              onClick={() => navigate(path)}
-              aria-current={active ? "page" : undefined}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      <div className="new-project-header-right">
-        <button
-          type="button"
-          className="new-project-header-icon"
-          aria-label="Notifications"
-        >
-          <Bell size={18} strokeWidth={1.8} />
-          <span className="new-project-notification-dot" />
-        </button>
-
-        <button
-          type="button"
-          className="new-project-header-icon"
-          aria-label="Settings"
-        >
-          <Settings size={18} strokeWidth={1.8} />
-        </button>
-
-        <div className="new-project-header-divider" />
-
-        <button
-          type="button"
-          className="new-project-avatar"
-          onClick={() => navigate("/profile")}
-          aria-label="Open profile"
-        >
-          M
-        </button>
-      </div>
-    </header>
-  );
-}
-
 export function NewProject() {
   const navigate = useNavigate();
   const [todayDate] = useState(getTodayDate);
@@ -217,22 +177,28 @@ export function NewProject() {
   const [priority, setPriority] = useState<ProjectPriority | "">("");
   const [startDate, setStartDate] = useState(() => todayDate);
   const [dueDate, setDueDate] = useState(() => getNextDate(todayDate));
+  const [managers, setManagers] = useState<Manager[]>([]);
+  const [selectedManagerId, setSelectedManagerId] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
   const [toast, setToast] = useState("");
+  const [toastVariant, setToastVariant] = useState<ToastVariant>("success");
   const toastTimeoutRef = useRef<number | null>(null);
 
-  const projectId = "PRJ-2024-089";
-  const managerId = "MGR-402";
+  const selectedManager = managers.find(
+    (manager) => manager.id === selectedManagerId,
+  );
   const minimumDueDate = getNextDate(startDate);
   const hasValidTimeline = Boolean(
     startDate && dueDate && dueDate > startDate,
   );
 
-  const showToast = (message: string) => {
+  const showToast = (message: string, variant: ToastVariant = "success") => {
     if (toastTimeoutRef.current !== null) {
       window.clearTimeout(toastTimeoutRef.current);
     }
 
     setToast(message);
+  setToastVariant(variant);
     toastTimeoutRef.current = window.setTimeout(() => {
       setToast("");
       toastTimeoutRef.current = null;
@@ -247,22 +213,60 @@ export function NewProject() {
     };
   }, []);
 
-  const copyText = async (value: string, message: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      showToast(message);
-    } catch {
-      showToast("Copy is not available in this browser.");
-    }
-  };
+  useEffect(() => {
+    let isMounted = true;
 
-  const handleCreateProject = () => {
+    getManagers<ManagersResponse>()
+      .then((response) => {
+        if (!isMounted) return;
+        setManagers(response.managers);
+        setSelectedManagerId(response.managers[0]?.id ?? "");
+      })
+      .catch((error) => {
+        if (isMounted) {
+          showToast(
+            error instanceof Error ? error.message : "Unable to load managers.",
+            "error",
+          );
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleCreateProject = async () => {
     if (!hasValidTimeline) {
-      showToast("Due date must be after the start date.");
+      showToast("Due date must be after the start date.", "error");
       return;
     }
 
-    showToast("Project created successfully.");
+    if (!projectName.trim()) {
+      showToast("Project name is required.", "error");
+      return;
+    }
+
+    setIsCreating(true);
+
+    try {
+      await createProject({
+        name: projectName.trim(),
+        description: description.trim() || undefined,
+        status: API_STATUS_BY_UI_STATUS[status],
+        startDate,
+        dueDate,
+      });
+      showToast("Project created successfully.");
+      navigate("/manager/projects");
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Unable to create project.",
+        "error",
+      );
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const handleStartDateChange = (value: string) => {
@@ -286,7 +290,7 @@ export function NewProject() {
       <Sidebar />
 
       <div className="new-project-wrapper">
-        <Header />
+        <AppNavbar active="projects" />
 
         <main className="new-project-main">
           <div className="new-project-container">
@@ -313,6 +317,7 @@ export function NewProject() {
                   type="button"
                   className="new-project-action new-project-action-primary"
                   onClick={handleCreateProject}
+                  disabled={isCreating}
                 >
                   <Rocket size={15} />
                   Create &amp; Launch Project
@@ -338,43 +343,10 @@ export function NewProject() {
                   </div>
 
                   <div className="new-project-form-grid">
-                    <div className="new-project-form-field">
-                      <label className="new-project-label">
-                        <span id="project-id-label">
-                          Project ID (<code>id</code>){" "}
-                          <span className="new-project-required">*</span>
-                        </span>
-                      </label>
-
-                      <div className="new-project-input-wrap">
-                        <Tag size={14} />
-
-                        <input
-                          id="project-id"
-                          className="new-project-input"
-                          value={projectId}
-                          readOnly
-                          aria-labelledby="project-id-label"
-                        />
-
-                        <button
-                          type="button"
-                          className="new-project-copy-button"
-                          title="Copy Project ID"
-                          aria-label="Copy Project ID"
-                          onClick={() =>
-                            copyText(projectId, "Project ID copied.")
-                          }
-                        >
-                          <Copy size={14} />
-                        </button>
-                      </div>
-                    </div>
-
                     <div className="new-project-form-field new-project-form-field-wide">
                       <label className="new-project-label">
                         <span>
-                          Project Name (<code>name</code>){" "}
+                          Project Name {" "}
                           <span className="new-project-required">*</span>
                         </span>
                       </label>
@@ -396,7 +368,7 @@ export function NewProject() {
                     <div className="new-project-form-field new-project-form-field-full">
                       <label className="new-project-label">
                         <span>
-                          Description (<code>description</code>){" "}
+                          Description {" "}
                           <span className="new-project-required">*</span>
                         </span>
                       </label>
@@ -418,7 +390,7 @@ export function NewProject() {
                     <div className="new-project-form-field new-project-form-field-full">
                       <label className="new-project-label">
                         <span>
-                          Project Status (<code>status</code>){" "}
+                          Project Status{" "}
                           <span className="new-project-required">*</span>
                         </span>
                       </label>
@@ -444,7 +416,7 @@ export function NewProject() {
                     <div className="new-project-form-field new-project-form-field-full">
                       <label className="new-project-label">
                         <span>
-                          Priority (<code>priority</code>){" "}
+                          Priority {" "}
                           <span className="new-project-optional">(optional)</span>
                         </span>
                       </label>
@@ -570,41 +542,55 @@ export function NewProject() {
                     </div>
                   </div>
 
-                  <div className="new-project-lead-card">
-                    <div className="new-project-lead-main">
-                      <div className="new-project-lead-avatar">MV</div>
+                  <div className="new-project-lead-list">
+                    {managers.length === 0 ? (
+                      <p className="new-project-lead-empty">
+                        No managers are available.
+                      </p>
+                    ) : (
+                      managers.map((manager) => {
+                        const isSelected = manager.id === selectedManagerId;
 
-                      <div className="new-project-lead-info">
-                        <p className="new-project-lead-name">
-                          Marcus Vance
-                        </p>
-                        <p className="new-project-lead-role">
-                          Principal Architect
-                        </p>
-                        <span className="new-project-manager-id">
-                          ID: {managerId}
-                        </span>
-                      </div>
-                    </div>
+                        return (
+                          <div
+                            className={`new-project-lead-card ${
+                              isSelected ? "new-project-lead-card-selected" : ""
+                            }`}
+                            key={manager.id}
+                          >
+                            <div className="new-project-lead-main">
+                              <div className="new-project-lead-avatar">
+                                {getInitials(manager.fullName)}
+                              </div>
 
-                    <button
-                      type="button"
-                      className="new-project-change-button"
-                      onClick={() => showToast("Lead selection opened.")}
-                    >
-                      Change
-                    </button>
+                              <div className="new-project-lead-info">
+                                <p className="new-project-lead-name">
+                                  {manager.fullName}
+                                </p>
+                                <p className="new-project-lead-role">
+                                  {manager.department ?? manager.teamName ?? "Manager"}
+                                </p>
+                                <span className="new-project-manager-id">
+                                  ID: {manager.id}
+                                </span>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              className="new-project-change-button"
+                              onClick={() => setSelectedManagerId(manager.id)}
+                              aria-pressed={isSelected}
+                            >
+                              {isSelected ? "Selected" : "Select"}
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
 
-                  <div className="new-project-manager-status">
-                    <ShieldCheck size={18} />
-
-                    <p>
-                      Manager status:{" "}
-                      <strong>Active &amp; Authorized</strong> for Q1
-                      deployment sign-off.
-                    </p>
-                  </div>
+                  
                 </section>
 
               </div>
@@ -623,6 +609,7 @@ export function NewProject() {
                 type="button"
                 className="new-project-bottom-create"
                 onClick={handleCreateProject}
+                disabled={isCreating}
               >
                 <Rocket size={15} />
                 Create &amp; Launch
@@ -633,8 +620,8 @@ export function NewProject() {
       </div>
 
       {toast && (
-        <div className="new-project-toast" role="status">
-          <Check size={15} />
+        <div className={`new-project-toast new-project-toast-${toastVariant}`} role="status">
+          {toastVariant === "success" ? <Check size={15} /> : <CircleAlert size={15} />}
           {toast}
         </div>
       )}

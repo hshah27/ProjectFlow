@@ -1,12 +1,9 @@
 import {
   ArrowLeft,
-  Bell,
   Building2,
   LayoutDashboard,
   LogOut,
   Mail,
-  Menu,
-  Settings,
   Shield,
   TrendingUp,
   User,
@@ -15,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { AppNavbar } from '../components/AppNavbar';
 
 import { clearAuth, getAuthToken, getCurrentUser, getStoredUser } from '../services/api';
 import { Role } from '../types/auth';
@@ -239,115 +237,7 @@ export function ProfilePage() {
             TOPBAR
         ========================================= */}
 
-        <header className="profile-topbar">
-          <div className="profile-topbar-left">
-            <button
-              type="button"
-              className="profile-mobile-menu"
-              onClick={() =>
-                setSidebarOpen(
-                  (current) => !current
-                )
-              }
-              aria-label="Toggle navigation"
-            >
-              <Menu size={21} />
-            </button>
-
-            <div className="profile-topbar-logo">
-              ProjectFlow
-            </div>
-
-            <nav className="profile-top-nav">
-              <button
-                type="button"
-                className="profile-top-link"
-                onClick={() =>
-                  navigate(
-                    isManager
-                      ? '/manager-dashboard'
-                      : '/employee-dashboard'
-                  )
-                }
-              >
-                Dashboard
-              </button>
-
-              {isManager && (
-                <>
-                  <button
-                    type="button"
-                    className="profile-top-link"
-                    onClick={() =>
-                      navigate(
-                        '/manager-dashboard'
-                      )
-                    }
-                  >
-                    Projects
-                  </button>
-
-                  <button
-                    type="button"
-                    className="profile-top-link"
-                    onClick={() =>
-                      navigate(
-                        '/manager/task-allocation'
-                      )
-                    }
-                  >
-                    Team
-                  </button>
-
-                  <button
-                    type="button"
-                    className="profile-top-link"
-                    onClick={() =>
-                      navigate(
-                        '/manager-dashboard'
-                      )
-                    }
-                  >
-                    Reports
-                  </button>
-                </>
-              )}
-            </nav>
-          </div>
-
-          <div className="profile-topbar-right">
-            <button
-              type="button"
-              className="profile-icon-button"
-              aria-label="Notifications"
-            >
-              <Bell size={17} />
-            </button>
-
-            <button
-              type="button"
-              className="profile-icon-button"
-              aria-label="Settings"
-            >
-              <Settings size={17} />
-            </button>
-
-            <button
-              type="button"
-              className="profile-user-button"
-              onClick={() =>
-                navigate('/profile')
-              }
-              aria-label="Open profile"
-            >
-              <span className="profile-top-avatar">
-                {profile?.fullName
-                  ?.charAt(0)
-                  .toUpperCase() || 'S'}
-              </span>
-            </button>
-          </div>
-        </header>
+        <AppNavbar role={isManager ? 'manager' : 'employee'} />
 
         {/* =========================================
             PROFILE CONTENT

@@ -1,10 +1,9 @@
 import {
-	Bell,
 	CircleHelp,
+	FolderKanban,
 	LayoutDashboard,
 	LogOut,
 	Plus,
-	Settings,
 	TrendingUp,
 	Users,
 	Zap,
@@ -16,12 +15,14 @@ import {
 } from 'react-router-dom';
 
 import { Brand } from '../components/Brand';
+import { AppNavbar } from '../components/AppNavbar';
 import { getStoredUser } from '../services/api';
 
 type Role = 'employee' | 'manager';
 
 const navItems = [
 	['Overview', LayoutDashboard],
+	['Projects', FolderKanban],
 	['Project Timeline', TrendingUp],
 	['Team Workload', Users],
 	['Burnout Detection', Zap],
@@ -39,6 +40,10 @@ function Sidebar({ role }: { role: Role }) {
 			switch (label) {
 				case 'Overview':
 					nav('/manager-dashboard');
+					break;
+
+				case 'Projects':
+					nav('/manager/projects');
 					break;
 
 				case 'Team Workload':
@@ -65,6 +70,10 @@ function Sidebar({ role }: { role: Role }) {
 					nav('/employee-dashboard');
 					break;
 
+				case 'Projects':
+					nav('/manager/projects');
+					break;
+
 				default:
 					break;
 			}
@@ -79,6 +88,13 @@ function Sidebar({ role }: { role: Role }) {
 			if (
 				label === 'Overview' &&
 				location.pathname === '/manager-dashboard'
+			) {
+				return true;
+			}
+
+			if (
+				label === 'Projects' &&
+				location.pathname === '/manager/projects'
 			) {
 				return true;
 			}
@@ -212,57 +228,6 @@ export function getUserName() {
 	}
 }
 
-function Topbar({
-	userName,
-}: {
-	userName: string;
-}) {
-	const nav = useNavigate();
-
-	return (
-		<header className="topbar">
-			<Brand compact />
-
-			<nav>
-				<button type="button">
-					Dashboard
-				</button>
-
-				<button type="button">
-					Projects
-				</button>
-
-				<button type="button">
-					Team
-				</button>
-
-				<button type="button">
-					Reports
-				</button>
-			</nav>
-
-			<div>
-				<Bell />
-
-				<Settings />
-
-				<button
-					className="avatar"
-					type="button"
-					aria-label="Open profile"
-					onClick={() =>
-						nav('/profile')
-					}
-				>
-					{userName
-						.charAt(0)
-						.toUpperCase()}
-				</button>
-			</div>
-		</header>
-	);
-}
-
 export function DashboardLayout({
 	role,
 	children,
@@ -270,16 +235,12 @@ export function DashboardLayout({
 	role: Role;
 	children: React.ReactNode;
 }) {
-	const userName = getUserName();
-
 	return (
 		<main className="dashboard-shell">
 			<Sidebar role={role} />
 
 			<section className="dashboard-area">
-				<Topbar
-					userName={userName}
-				/>
+				<AppNavbar role={role} />
 
 				<div className="dashboard-content">
 					{children}

@@ -18,3 +18,20 @@ export async function getEmployees() {
     },
   });
 }
+
+export async function getManagers() {
+  return prisma.user.findMany({
+    where: { role: Role.MANAGER },
+    orderBy: { fullName: 'asc' },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      role: true,
+      department: true,
+      teamName: true,
+      departmentProjectId: true,
+      createdAt: true,
+    },
+  });
+}
