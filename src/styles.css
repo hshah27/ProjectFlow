@@ -7149,7 +7149,7 @@ a {
           padding: 22px 25px;
           display: flex;
           align-items: center;
-          gap: 14px;
+          gap: 20px;
           border-right: 1px solid #1b2b41;
           border-bottom: 1px solid #1b2b41;
           transition:
@@ -11203,12 +11203,37 @@ a {
           margin-bottom: 20px;
         }
 
-        .pf-allocation-squad-filters,
         .pf-allocation-status-filters {
           display: flex;
           align-items: center;
           flex-wrap: wrap;
           gap: 4px;
+        }
+
+        .pf-allocation-squad-filters {
+          display: flex;
+          flex: 1 1 auto;
+          min-width: 0;
+          align-items: center;
+          gap: 4px;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          overflow-y: hidden;
+          scrollbar-width: thin;
+          scrollbar-color: #29415f transparent;
+        }
+
+        .pf-allocation-squad-filters::-webkit-scrollbar {
+          height: 4px;
+        }
+
+        .pf-allocation-squad-filters::-webkit-scrollbar-thumb {
+          background: #29415f;
+          border-radius: 999px;
+        }
+
+        .pf-allocation-status-filters {
+          flex: 0 0 auto;
         }
 
         .pf-allocation-filter-button,

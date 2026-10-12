@@ -14,7 +14,12 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { assignTask, getAllocation } from "../services/api";
+import {
+  assignTask,
+  getDepartments,
+  getAllocation,
+  getAllocationWebSocketUrl,
+} from "../services/api";
 import { AppNavbar } from "../components/AppNavbar";
 
 type MemberStatus = "Overloaded" | "Optimal" | "Available";
@@ -26,6 +31,7 @@ type Member = {
   name: string;
   role: string;
   squad: string;
+  department?: string | null;
   hours: number;
   capacity: number;
   status: MemberStatus;
@@ -70,6 +76,10 @@ type AllocationResponse = {
     department: string;
     options: Array<{ id: string; name: string }>;
   }>;
+};
+
+type DepartmentsResponse = {
+  departments: Array<{ id: string; name: string }>;
 };
 
 const members: Member[] = [
@@ -164,14 +174,6 @@ const demoQueue = [
     department: "DevOps / QA",
     options: ["Marcus Vance", "Sophia Chen", "Liam Davis"],
   },
-];
-
-const squads = [
-  "All Squads",
-  "UI/UX Design",
-  "Frontend",
-  "Backend & Cloud",
-  "QA & Sec",
 ];
 
 const statusFilters: Array<MemberStatus | "All"> = [
@@ -442,14 +444,16 @@ function KPISection({ metrics }: { metrics: AllocationMetrics }) {
 }
 
 function Filters({
-  squad,
-  setSquad,
+  department,
+  setDepartment,
+  departments,
   status,
   setStatus,
   memberCount,
 }: {
-  squad: string;
-  setSquad: (value: string) => void;
+  department: string;
+  setDepartment: (value: string) => void;
+  departments: Array<{ id: string; name: string }>;
   status: MemberStatus | "All";
   setStatus: (value: MemberStatus | "All") => void;
   memberCount: number;
@@ -457,19 +461,19 @@ function Filters({
   return (
     <section className="pf-allocation-filter-bar pf-allocation-animated-filter-bar">
       <div className="pf-allocation-squad-filters">
-        {squads.map((item) => (
+        {["All Departments", ...departments.map((item) => item.name)].map((item) => (
           <button
             type="button"
             key={item}
             className={
-              squad === item
+              department === item
                 ? "pf-allocation-filter-button active"
                 : "pf-allocation-filter-button"
             }
-            onClick={() => setSquad(item)}
+            onClick={() => setDepartment(item)}
           >
             {item}
-            {item === "All Squads" && ` (${memberCount})`}
+            {item === "All Departments" && ` (${memberCount})`}
           </button>
         ))}
       </div>
@@ -806,7 +810,8 @@ function UnassignedQueue({
 export function MTaskAllocation() {
   const navigate = useNavigate();
 
-  const [squad, setSquad] = useState("All Squads");
+  const [department, setDepartment] = useState("All Departments");
+  const [departments, setDepartments] = useState<DepartmentsResponse["departments"]>([]);
 
   const [status, setStatus] =
     useState<MemberStatus | "All">("All");
@@ -822,7 +827,11 @@ export function MTaskAllocation() {
   const loadAllocation = async () => {
     try {
       setError("");
-      const data = await getAllocation<AllocationResponse>();
+      const [data, departmentData] = await Promise.all([
+        getAllocation<AllocationResponse>(),
+        getDepartments<DepartmentsResponse>(),
+      ]);
+      setDepartments(departmentData.departments);
       setAllocation({
         metrics: data.metrics,
         members: data.members.map((member) => ({
@@ -837,6 +846,7 @@ export function MTaskAllocation() {
           name: member.fullName,
           role: member.role,
           squad: member.teamName ?? member.department ?? "Unassigned squad",
+          department: member.department,
           hours: member.hours,
           capacity: member.capacity,
           status: member.status,
@@ -861,6 +871,37 @@ export function MTaskAllocation() {
 
   useEffect(() => {
     void loadAllocation();
+
+    let socket: WebSocket | undefined;
+    let reconnectTimer: number | undefined;
+    let disposed = false;
+
+    const connect = () => {
+      if (disposed) return;
+
+      socket = new WebSocket(getAllocationWebSocketUrl());
+      socket.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data as string) as { type?: string };
+          if (message.type === "allocation.updated") void loadAllocation();
+        } catch {
+          // Ignore malformed socket messages and keep the connection alive.
+        }
+      };
+      socket.onclose = () => {
+        if (!disposed) {
+          reconnectTimer = window.setTimeout(connect, 3000);
+        }
+      };
+    };
+
+    connect();
+
+    return () => {
+      disposed = true;
+      if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      socket?.close();
+    };
   }, []);
 
   const filteredMembers = useMemo(() => {
@@ -868,17 +909,12 @@ export function MTaskAllocation() {
       const matchesStatus =
         status === "All" || member.status === status;
 
-      const searchableSquad = `${member.squad} ${member.role}`.toLowerCase();
-      const matchesSquad =
-        squad === "All Squads" ||
-        (squad === "UI/UX Design" && searchableSquad.includes("ui/ux")) ||
-        (squad === "Frontend" && searchableSquad.includes("frontend")) ||
-        (squad === "Backend & Cloud" && searchableSquad.includes("backend")) ||
-        (squad === "QA & Sec" && searchableSquad.includes("qa"));
+      const matchesDepartment =
+        department === "All Departments" || member.department === department;
 
-      return matchesStatus && matchesSquad;
+      return matchesStatus && matchesDepartment;
     });
-  }, [squad, status]);
+  }, [allocation, department, status]);
 
   return (
     <div className="pf-allocation-page pf-allocation-animated-page">
@@ -944,8 +980,9 @@ export function MTaskAllocation() {
           />
 
           <Filters
-            squad={squad}
-            setSquad={setSquad}
+            department={department}
+            setDepartment={setDepartment}
+            departments={departments}
             status={status}
             setStatus={setStatus}
             memberCount={allocation?.members.length ?? 0}

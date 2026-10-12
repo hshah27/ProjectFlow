@@ -151,6 +151,18 @@ export function getAllocation<T>() {
   return apiRequest<T>('/allocation');
 }
 
+export function getAllocationWebSocketUrl() {
+  const apiUrl = new URL(API_URL);
+  apiUrl.protocol = apiUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+  apiUrl.pathname = '/ws/allocation';
+  apiUrl.search = '';
+
+  const token = getAuthToken();
+  if (token) apiUrl.searchParams.set('token', token);
+
+  return apiUrl.toString();
+}
+
 export function createTask<T = unknown>(payload: CreateTaskPayload) {
   return apiRequest<T>('/allocation/tasks', {
     method: 'POST',
