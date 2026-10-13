@@ -23,9 +23,29 @@ function isValidDate(value: string) {
   return !Number.isNaN(Date.parse(value));
 }
 
-export async function getProjects(managerId?: string) {
+type ProjectFilter = {
+  managerId?: string;
+  employeeId?: string;
+};
+
+export async function getProjects(filter?: ProjectFilter) {
+  const where = filter?.managerId
+    ? { managerId: filter.managerId }
+    : filter?.employeeId
+      ? {
+          tasks: {
+            some: {
+              OR: [
+                { assigneeId: filter.employeeId },
+                { assignments: { some: { userId: filter.employeeId } } },
+              ],
+            },
+          },
+        }
+      : undefined;
+
   return prisma.project.findMany({
-    where: managerId ? { managerId } : undefined,
+    where,
     orderBy: { name: 'asc' },
     select: {
       id: true,

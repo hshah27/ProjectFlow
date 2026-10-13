@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import { AppError } from '../errors.js';
+import { notifyAllocationChanged } from '../realtime/allocationSocket.js';
 import { assignTask, assignmentSchema, createTask, createTaskSchema, getAllocation } from '../services/allocationService.js';
 
 function managerId(request: Request) {
@@ -21,7 +22,10 @@ export async function assignTaskController(request: Request, response: Response)
   }
   const taskId = Array.isArray(request.params.taskId) ? request.params.taskId[0] : request.params.taskId;
   if (!taskId) throw new AppError(400, 'A task id is required.', 'VALIDATION_ERROR');
-  response.json(await assignTask(managerId(request), taskId, parsed.data.userId));
+  const currentManagerId = managerId(request);
+  const result = await assignTask(currentManagerId, taskId, parsed.data.userId);
+  notifyAllocationChanged(currentManagerId);
+  response.json(result);
 }
 
 export async function createTaskController(request: Request, response: Response) {
@@ -29,5 +33,8 @@ export async function createTaskController(request: Request, response: Response)
   if (!parsed.success) {
     throw new AppError(400, parsed.error.issues[0]?.message ?? 'Invalid task.', 'VALIDATION_ERROR');
   }
-  response.status(201).json(await createTask(managerId(request), parsed.data));
+  const currentManagerId = managerId(request);
+  const result = await createTask(currentManagerId, parsed.data);
+  notifyAllocationChanged(currentManagerId);
+  response.status(201).json(result);
 }

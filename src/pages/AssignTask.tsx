@@ -150,7 +150,6 @@ function ManagerSidebar() {
 					</div>
 
 					<div className="assign-manager-brand-subtitle">
-						MANAGER PORTAL
 					</div>
 				</div>
 			</div>

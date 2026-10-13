@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { AppNavbar } from '../components/AppNavbar';
-import { getProjects } from '../services/api';
+import { getProjects, getStoredUser } from '../services/api';
 import { Sidebar } from './NewProject';
 
 type Project = {
@@ -36,6 +36,8 @@ function statusLabel(status: Project['status']) {
 
 export function Projects() {
   const navigate = useNavigate();
+  const user = getStoredUser<{ role?: string }>();
+  const isEmployee = user?.role?.toLowerCase() === 'employee';
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -74,20 +76,24 @@ export function Projects() {
             <div className="projects-screen-header">
               <div>
                 <p className="projects-screen-eyebrow">PROJECTS LIST</p>
-                <h1>Projects Under Me</h1>
-                <p className="projects-screen-subtitle">
-                  Review the projects owned by the currently signed-in manager.
-                </p>
+                <h1>Projects List</h1>
+                {!isEmployee && (
+                  <p className="projects-screen-subtitle">
+                    Review the projects owned by the currently signed-in manager.
+                  </p>
+                )}
               </div>
 
-              <button
-                type="button"
-                className="projects-screen-create"
-                onClick={() => navigate('/manager/new-project')}
-              >
-                <Plus size={17} />
-                New Project
-              </button>
+              {!isEmployee && (
+                <button
+                  type="button"
+                  className="projects-screen-create"
+                  onClick={() => navigate('/manager/new-project')}
+                >
+                  <Plus size={17} />
+                  New Project
+                </button>
+              )}
             </div>
 
             {isLoading && (
@@ -110,15 +116,11 @@ export function Projects() {
               <div className="projects-screen-state">
                 <FolderKanban size={30} />
                 <h2>No projects yet</h2>
-                <p>Create your first project to see it listed here.</p>
-                <button
-                  type="button"
-                  className="projects-screen-create"
-                  onClick={() => navigate('/manager/new-project')}
-                >
-                  <Plus size={17} />
-                  Create Project
-                </button>
+                <p>
+                  {isEmployee
+                    ? 'No tasks assigned from the project.'
+                    : 'Create your first project to see it listed here.'}
+                </p>
               </div>
             )}
 

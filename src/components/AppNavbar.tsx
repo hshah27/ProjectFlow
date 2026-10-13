@@ -11,16 +11,21 @@ type AppNavbarProps = {
   role?: NavbarRole;
 };
 
-export function AppNavbar({ active, role = 'manager' }: AppNavbarProps) {
+export function AppNavbar({ active, role }: AppNavbarProps) {
   const navigate = useNavigate();
-  const user = getStoredUser<{ fullName?: string }>();
+  const user = getStoredUser<{ fullName?: string; role?: string }>();
   const userName = user?.fullName?.trim() || 'User';
-  const dashboardPath = role === 'employee' ? '/employee-dashboard' : '/manager-dashboard';
+  const resolvedRole = role ?? (
+    user?.role?.toLowerCase() === 'employee' ? 'employee' : 'manager'
+  );
+  const dashboardPath = resolvedRole === 'employee'
+    ? '/employee-dashboard'
+    : '/manager-dashboard';
 
   const routes: Record<NavbarTab, string> = {
     dashboard: dashboardPath,
     projects: '/manager/projects',
-    team: role === 'employee' ? '/employee-dashboard' : '/manager/task-allocation',
+    team: resolvedRole === 'employee' ? '/employee-dashboard' : '/manager/task-allocation',
     reports: dashboardPath,
   };
 

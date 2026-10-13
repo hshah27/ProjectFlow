@@ -1,10 +1,12 @@
 import { app } from './app.js';
 import { config } from './config.js';
 import { prisma } from './prisma.js';
+import { attachAllocationSocket, closeAllocationSocket } from './realtime/allocationSocket.js';
 
 const server = app.listen(config.port, () => {
   console.log(`ProjectFlow API running at http://localhost:${config.port}`);
 });
+attachAllocationSocket(server);
 
 server.on('error', (error) => {
   console.error('[SERVER ERROR] Unable to start or continue serving requests.', error);
@@ -19,6 +21,7 @@ process.on('unhandledRejection', (reason) => {
 });
 
 const shutdown = async () => {
+  closeAllocationSocket();
   await prisma.$disconnect();
   server.close();
 };

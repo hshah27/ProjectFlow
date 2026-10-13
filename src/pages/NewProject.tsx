@@ -119,7 +119,6 @@ export function Sidebar() {
           <ProjectIcon />
           <div>
             <div className="new-project-brand-title">ProjectFlow</div>
-            <div className="new-project-brand-subtitle">MANAGER PORTAL</div>
           </div>
         </div>
 
