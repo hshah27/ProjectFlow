@@ -120,6 +120,13 @@ export function getCurrentUser<T>() {
   return apiRequest<T>('/auth/me');
 }
 
+export function updateCurrentUser<T>(payload: { skills: string[] }) {
+  return apiRequest<T>('/auth/me', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function getDepartments<T>() {
   return apiRequest<T>('/departments');
 }
