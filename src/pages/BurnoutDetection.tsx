@@ -459,7 +459,6 @@ function Sidebar() {
             </span>
 
             <span className="pf-burnout-brand-subtitle">
-              MANAGER PORTAL
             </span>
           </div>
         </div>

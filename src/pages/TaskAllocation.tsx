@@ -251,7 +251,6 @@ function Sidebar() {
             </div>
 
             <div className="pf-allocation-brand-subtitle">
-              MANAGER PORTAL
             </div>
           </div>
         </div>

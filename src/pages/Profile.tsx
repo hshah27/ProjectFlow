@@ -169,11 +169,6 @@ export function ProfilePage() {
             ProjectFlow
           </div>
 
-          <div className="profile-brand-subtitle">
-            {isManager
-              ? 'MANAGER PORTAL'
-              : 'EMPLOYEE PORTAL'}
-          </div>
         </div>
 
         <nav className="profile-sidebar-nav">

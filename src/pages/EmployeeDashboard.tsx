@@ -71,9 +71,6 @@ function Sidebar() {
               ProjectFlow
             </span>
 
-            <span className="pf-burnout-brand-subtitle">
-              EMPLOYEE PORTAL
-            </span>
           </div>
         </div>
 

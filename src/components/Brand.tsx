@@ -15,7 +15,6 @@ export function Brand({
 			<span className="brand-name">
 				<span>Project</span><b>Flow</b>
 			</span>
-			{manager && <small>MANAGER PORTAL</small>}
 		</div>
 	);
 }

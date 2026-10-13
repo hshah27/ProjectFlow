@@ -110,7 +110,6 @@ function Sidebar() {
 
         <div className="manager-brand-text">
           <div className="manager-brand-name">ProjectFlow</div>
-          <div className="manager-brand-subtitle">MANAGER PORTAL</div>
         </div>
       </div>
 
