@@ -5,6 +5,7 @@ import {
   LogOut,
   Mail,
   Shield,
+  Save,
   TrendingUp,
   User,
   Users,
@@ -14,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AppNavbar } from '../components/AppNavbar';
 
-import { clearAuth, getAuthToken, getCurrentUser, getStoredUser } from '../services/api';
+import { clearAuth, getAuthToken, getCurrentUser, getStoredUser, updateCurrentUser } from '../services/api';
 import { Role } from '../types/auth';
 
 type Profile = {
@@ -23,6 +24,7 @@ type Profile = {
   email: string;
   role: string;
   department: string | null;
+  skills: string[];
   teamName: string | null;
   departmentProjectId: string | null;
   createdAt: string;
@@ -97,6 +99,9 @@ export function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [skillsInput, setSkillsInput] = useState('');
+  const [skillsSaving, setSkillsSaving] = useState(false);
+  const [skillsMessage, setSkillsMessage] = useState('');
 
   const role = getRole();
   const isManager = role === 'manager';
@@ -112,7 +117,10 @@ export function ProfilePage() {
     }
 
     getCurrentUser<{ user: Profile }>()
-      .then((data) => setProfile(data.user))
+      .then((data) => {
+        setProfile(data.user);
+        setSkillsInput(data.user.skills.join(', '));
+      })
       .catch((requestError: unknown) => {
         clearAuth();
 
@@ -131,6 +139,23 @@ export function ProfilePage() {
       isManager ? '/manager/login' : '/employee/login',
       { replace: true }
     );
+  };
+
+  const saveSkills = async () => {
+    const skills = [...new Set(skillsInput.split(',').map((skill) => skill.trim()).filter(Boolean))];
+    setSkillsSaving(true);
+    setSkillsMessage('');
+
+    try {
+      const data = await updateCurrentUser<{ user: Profile }>({ skills });
+      setProfile(data.user);
+      setSkillsInput(data.user.skills.join(', '));
+      setSkillsMessage('Skills updated.');
+    } catch (requestError) {
+      setSkillsMessage(requestError instanceof Error ? requestError.message : 'Unable to update skills.');
+    } finally {
+      setSkillsSaving(false);
+    }
   };
 
   const isActive = (item: NavItem) => {
@@ -354,6 +379,29 @@ export function ProfilePage() {
                   </span>
                 </div>
               </div>
+
+              {role === 'employee' && (
+                <div className="profile-skills">
+                  <div className="profile-skills-heading">
+                    <div>
+                      <h3>Skills</h3>
+                      <p>Keep your skills up to date for better task matching.</p>
+                    </div>
+                    <button type="button" className="profile-skills-save" onClick={() => void saveSkills()} disabled={skillsSaving}>
+                      <Save size={15} />
+                      {skillsSaving ? 'Saving...' : 'Save skills'}
+                    </button>
+                  </div>
+                  <div className="profile-skill-list">
+                    {profile.skills.length > 0 ? profile.skills.map((skill) => <span key={skill}>{skill}</span>) : <em>No skills added yet.</em>}
+                  </div>
+                  <label className="profile-skills-editor">
+                    <span>Edit skills</span>
+                    <input value={skillsInput} onChange={(event) => setSkillsInput(event.target.value)} placeholder="REST API, JavaScript, SQL" />
+                  </label>
+                  {skillsMessage && <small className="profile-skills-message">{skillsMessage}</small>}
+                </div>
+              )}
             </section>
           )}
         </div>

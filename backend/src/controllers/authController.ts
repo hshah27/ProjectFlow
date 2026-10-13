@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 
 import { AppError } from '../errors.js';
-import { getCurrentUser, login, loginSchema, register, registerSchema } from '../services/authService.js';
+import { getCurrentUser, login, loginSchema, register, registerSchema, updateProfile, updateProfileSchema } from '../services/authService.js';
 
 function parseBody<T>(result: { success: boolean; data?: T; error?: { issues: Array<{ message: string }> } }): T {
   if (!result.success) {
@@ -25,4 +25,12 @@ export async function meController(request: Request, response: Response) {
     throw new AppError(401, 'Authentication is required.', 'AUTH_REQUIRED');
   }
   response.json({ user: await getCurrentUser(request.user.id) });
+}
+
+export async function updateMeController(request: Request, response: Response) {
+  if (!request.user) {
+    throw new AppError(401, 'Authentication is required.', 'AUTH_REQUIRED');
+  }
+
+  response.json({ user: await updateProfile(request.user.id, parseBody(updateProfileSchema.safeParse(request.body))) });
 }
