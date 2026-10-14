@@ -3263,6 +3263,34 @@ a {
   gap: 11px;
 }
 
+.assign-employee-options {
+  max-height: 560px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #2a4568 transparent;
+}
+
+.assign-employee-options::-webkit-scrollbar {
+  width: 7px;
+}
+
+.assign-employee-options::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.assign-employee-options::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #2a4568;
+  background-clip: padding-box;
+}
+
+.assign-employee-options::-webkit-scrollbar-thumb:hover {
+  background: #10d98a;
+  background-clip: padding-box;
+}
+
 .assign-task-option {
   display: flex;
   align-items: flex-start;

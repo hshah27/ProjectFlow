@@ -15,7 +15,8 @@ export const createTaskSchema = z.object({
   department: z.string().trim().max(120).optional(),
   sprint: z.string().trim().max(80).optional(),
   estimatedHours: z.number().int().min(1).max(500),
-  priority: z.number().int().min(1).max(3).default(2),
+  priority: z.number().int().min(1).max(4).default(2),
+  complexity: z.number().int().min(1).max(5).default(2),
   dueDate: z.string().datetime().optional(),
 });
 
@@ -24,7 +25,8 @@ export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 function priorityLabel(priority: number) {
   if (priority <= 1) return 'Urgent' as const;
   if (priority === 2) return 'High Priority' as const;
-  return 'Med Priority' as const;
+  if (priority === 3) return 'Medium Priority' as const;
+  return 'Low Priority' as const;
 }
 
 function toneForTask(priority: number, status: TaskStatus) {
@@ -57,6 +59,7 @@ export async function getAllocation(managerId: string) {
           sprint: true,
           status: true,
           priority: true,
+          complexity: true,
           estimatedHours: true,
           assigneeId: true,
           projectId: true,
@@ -124,6 +127,7 @@ export async function getAllocation(managerId: string) {
       description: task.description,
       estimatedHours: task.estimatedHours,
       priorityValue: task.priority,
+      complexity: task.complexity,
       sprint: task.sprint,
       priority: priorityLabel(task.priority),
       hours: `${task.estimatedHours}h`,
@@ -153,6 +157,7 @@ export async function createTask(managerId: string, input: CreateTaskInput) {
       sprint: input.sprint || null,
       estimatedHours: input.estimatedHours,
       priority: input.priority,
+      complexity: input.complexity,
       dueDate: input.dueDate ? new Date(input.dueDate) : null,
     },
     select: {
@@ -163,6 +168,7 @@ export async function createTask(managerId: string, input: CreateTaskInput) {
       sprint: true,
       estimatedHours: true,
       priority: true,
+      complexity: true,
       dueDate: true,
       projectId: true,
     },
@@ -172,14 +178,9 @@ export async function createTask(managerId: string, input: CreateTaskInput) {
 export async function assignTask(managerId: string, taskId: string, userId: string) {
   const task = await prisma.task.findFirst({
     where: { id: taskId, project: { managerId } },
-    select: { id: true, projectId: true },
+    select: { id: true },
   });
   if (!task) throw new AppError(404, 'Task not found in a project you manage.', 'TASK_NOT_FOUND');
-
-  const member = await prisma.projectMember.findUnique({
-    where: { projectId_userId: { projectId: task.projectId, userId } },
-  });
-  if (!member) throw new AppError(400, 'That user is not a member of this project.', 'INVALID_ASSIGNEE');
 
   await prisma.$transaction([
     prisma.task.update({ where: { id: taskId }, data: { assigneeId: userId } }),
