@@ -12,7 +12,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { assignTask, createTask, getAllocation, getDepartments, getProjects } from '../services/api';
+import { assignTask, createTask, getAllocation, getDepartments, getEmployeeList, getProjects } from '../services/api';
 import { AppNavbar } from '../components/AppNavbar';
 
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
@@ -24,6 +24,7 @@ type BacklogTask = {
 	hours: number;
 	department: string;
 	priority: Priority;
+	complexity: number;
 };
 
 type EmployeeStatus =
@@ -52,6 +53,7 @@ type AllocationResponse = {
 		description: string | null;
 		estimatedHours: number;
 		priorityValue: number;
+		complexity: number;
 		priority: string;
 		department: string;
 		sprint: string | null;
@@ -78,6 +80,16 @@ type DepartmentsResponse = {
 	departments: Array<{ id: string; name: string }>;
 };
 
+type EmployeesResponse = {
+	employees: Array<{
+		id: string;
+		fullName: string;
+		role: 'EMPLOYEE';
+		department: string | null;
+		teamName: string | null;
+	}>;
+};
+
 type CreatedTaskResponse = {
 	id: string;
 };
@@ -95,7 +107,13 @@ function getInitials(fullName: string) {
 function priorityFromValue(priority: number): Priority {
 	if (priority <= 1) return 'Urgent';
 	if (priority === 2) return 'High';
-	return 'Medium';
+	if (priority === 3) return 'Medium';
+	return 'Low';
+}
+
+function complexityLabel(complexity: number) {
+	const labels = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
+	return labels[Math.max(1, Math.min(complexity, labels.length)) - 1];
 }
 
 function priorityClass(priority: Priority) {
@@ -193,7 +211,6 @@ function ManagerSidebar() {
 				>
 					<Zap size={18} />
 					<span>Burnout Detection</span>
-					<span className="assign-manager-alert-dot" />
 				</button>
 
 			</nav>
@@ -248,6 +265,7 @@ export function MAssignTask() {
 	const [allocation, setAllocation] = useState<AllocationResponse | null>(null);
 	const [projects, setProjects] = useState<ProjectsResponse['projects']>([]);
 	const [departments, setDepartments] = useState<DepartmentsResponse['departments']>([]);
+	const [employeeDirectory, setEmployeeDirectory] = useState<EmployeesResponse['employees']>([]);
 	const [createForm, setCreateForm] = useState({
 		projectId: '',
 		title: '',
@@ -256,6 +274,7 @@ export function MAssignTask() {
 		sprint: 'Sprint 01',
 		estimatedHours: '0',
 		priority: '2',
+		complexity: '2',
 	});
 
 	const backlogTasks: BacklogTask[] = (allocation?.queue ?? []).map((task) => ({
@@ -265,34 +284,52 @@ export function MAssignTask() {
 		hours: task.estimatedHours,
 		department: task.department,
 		priority: priorityFromValue(task.priorityValue),
+		complexity: task.complexity,
 	}));
 
-	const employees: Employee[] = (allocation?.members ?? []).map((member) => ({
-		id: member.id,
-		initials: getInitials(member.fullName),
-		name: member.fullName,
-		role: member.role,
-		squad: member.teamName ?? member.department ?? 'Unassigned squad',
-		hours: member.hours,
-		capacity: member.capacity,
-		headroom: Math.max(40 - member.hours, 0),
-		status: member.status === 'Overloaded' ? 'High Risk' : member.status === 'Optimal' ? 'Optimal' : 'Healthy',
-		disabled: member.status === 'Overloaded',
-	}));
+	const employees: Employee[] = employeeDirectory.map((employee) => {
+		const allocationMember = allocation?.members.find((member) => member.id === employee.id);
+		const hours = allocationMember?.hours ?? 0;
+		const capacity = allocationMember?.capacity ?? 0;
+		const status = allocationMember?.status === 'Overloaded'
+			? 'High Risk'
+			: allocationMember?.status === 'Optimal'
+				? 'Optimal'
+				: 'Healthy';
+
+		return {
+			id: employee.id,
+			initials: getInitials(employee.fullName),
+			name: employee.fullName,
+			role: employee.role,
+			squad: employee.teamName ?? employee.department ?? 'Unassigned squad',
+			hours,
+			capacity,
+			headroom: Math.max(40 - hours, 0),
+			status,
+			disabled: status === 'High Risk',
+		};
+	});
 
 	const loadAllocation = async () => {
 		try {
 			setErrorMessage('');
-			const [data, projectData, departmentData] = await Promise.all([
+			const [data, projectData, departmentData, employeeData] = await Promise.all([
 				getAllocation<AllocationResponse>(),
 				getProjects<ProjectsResponse>(),
 				getDepartments<DepartmentsResponse>(),
+				getEmployeeList<EmployeesResponse>(),
 			]);
 			setAllocation(data);
 			setProjects(projectData.projects);
 			setDepartments(departmentData.departments);
+			setEmployeeDirectory(employeeData.employees);
 			setSelectedTaskId((current) => data.queue.some((task) => task.id === current) ? current : data.queue[0]?.id || '');
-			setSelectedEmployeeId((current) => data.members.some((member) => member.id === current && member.status !== 'Overloaded') ? current : data.members.find((member) => member.status !== 'Overloaded')?.id || '');
+			setSelectedEmployeeId((current) => {
+				return employeeData.employees.some((employee) => employee.id === current && data.members.find((member) => member.id === current)?.status !== 'Overloaded')
+					? current
+					: employeeData.employees.find((employee) => data.members.find((member) => member.id === employee.id)?.status !== 'Overloaded')?.id || '';
+			});
 			setCreateForm((current) => ({
 				...current,
 				projectId: current.projectId || projectData.projects[0]?.id || '',
@@ -358,8 +395,6 @@ export function MAssignTask() {
 			setSubmitting(true);
 			setErrorMessage('');
 			await assignTask(selectedTask.id, selectedEmployee.id);
-			setSuccessMessage(`${selectedTask.title} assigned to ${selectedEmployee.name}.`);
-			await loadAllocation();
 			navigate('/manager/task-allocation');
 		} catch (requestError) {
 			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to assign task.');
@@ -377,6 +412,7 @@ export function MAssignTask() {
 					...createForm,
 					estimatedHours: Number(createForm.estimatedHours),
 					priority: Number(createForm.priority),
+					complexity: Number(createForm.complexity),
 			});
 			setCreateForm((current) => ({ ...current, title: '', description: '' }));
 			setSuccessMessage('Task created and added to the task list.');
@@ -418,9 +454,7 @@ export function MAssignTask() {
 											Assign Task & Dispatch Capacity
 										</h1>
 
-										<span className="assign-sprint-badge">
-											Sprint 28
-										</span>
+										
 
 									</div>
 
@@ -485,6 +519,16 @@ export function MAssignTask() {
 										<option value="2">High</option>
 										<option value="3">Medium</option>
 										<option value="4">Low</option>
+									</select>
+								</label>
+								<label className="assign-create-field compact-field">
+									<span>Complexity</span>
+									<select aria-label="Complexity" value={createForm.complexity} onChange={(event) => setCreateForm({ ...createForm, complexity: event.target.value })}>
+										<option value="1">Very low</option>
+										<option value="2">Low</option>
+										<option value="3">Medium</option>
+										<option value="4">High</option>
+										<option value="5">Very high</option>
 									</select>
 								</label>
 								<label className="assign-create-field compact-field">
@@ -584,9 +628,9 @@ export function MAssignTask() {
 															{task.department}
 														</span>
 
-														<span className="assign-task-id">
-															{task.id}
-														</span>
+																<span className="assign-task-id">
+																	{complexityLabel(task.complexity)} complexity
+																</span>
 
 													</div>
 

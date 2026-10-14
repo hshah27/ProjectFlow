@@ -102,6 +102,7 @@ model Task {
   sprint      String?
   status      TaskStatus       @default(TODO)
   priority    Int              @default(2)
+  complexity  Int              @default(2)
   estimatedHours Int            @default(1)
   dueDate     DateTime?
   projectId   String

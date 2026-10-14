@@ -505,8 +505,6 @@ function Sidebar() {
               <Icon name="bolt" />
               <span>Burnout Detection</span>
             </div>
-
-            <span className="pf-burnout-alert-dot pf-burnout-alert-dot-animated" />
           </button>
         </nav>
       </div>
@@ -1118,11 +1116,6 @@ export function BurnoutDetection() {
                 <h1 className="pf-burnout-title">
                   Burnout Detection &amp; Team Well-being
                 </h1>
-
-                <span className="pf-burnout-live-badge">
-                  <span className="pf-burnout-live-dot pf-burnout-live-dot-animated" />
-                  Live Monitoring
-                </span>
               </div>
 
               <p className="pf-burnout-description">

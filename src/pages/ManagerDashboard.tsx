@@ -138,7 +138,7 @@ function Sidebar() {
               <span>{item.label}</span>
 
               {item.label === "Burnout Detection" && (
-                <span className="manager-burnout-dot manager-burnout-dot-animated" />
+                <span/>
               )}
             </Link>
           );

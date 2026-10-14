@@ -42,6 +42,7 @@ type QueueTask = {
   id: string;
   task: string;
   priority: "Urgent" | "High Priority" | "Med Priority";
+  complexity: number;
   hours: string;
   department: string;
   options: Array<{ id: string; name: string }>;
@@ -72,6 +73,7 @@ type AllocationResponse = {
     id: string;
     task: string;
     priority: QueueTask["priority"];
+    complexity: number;
     hours: string;
     department: string;
     options: Array<{ id: string; name: string }>;
@@ -290,8 +292,6 @@ function Sidebar() {
           >
             <Zap />
             <span>Burnout Detection</span>
-
-            <span className="pf-allocation-nav-alert" />
           </button>
         </nav>
       </div>
@@ -563,7 +563,7 @@ function MemberCard({ member }: { member: Member }) {
             </div>
 
             <p>
-              {member.role} • {member.squad}
+              {member.role} • {member.department ?? "Unassigned department"}
             </p>
           </div>
         </div>
@@ -928,11 +928,6 @@ export function MTaskAllocation() {
             <div className="pf-allocation-heading-left">
               <h1>
                 Team Workload &amp; Task Allocation
-
-                <span className="pf-allocation-live-badge">
-                  <span className="pf-allocation-live-dot" />
-                  Live Allocation
-                </span>
               </h1>
 
               <p>

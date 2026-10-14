@@ -55,6 +55,7 @@ type CreateTaskPayload = {
   sprint: string;
   estimatedHours: number;
   priority: number;
+  complexity: number;
 };
 
 export type CreateProjectPayload = {
@@ -131,7 +132,7 @@ export function getDepartments<T>() {
   return apiRequest<T>('/departments');
 }
 
-export function getEmployees<T>() {
+export function getEmployeeList<T>() {
   return apiRequest<T>('/employees');
 }
 
