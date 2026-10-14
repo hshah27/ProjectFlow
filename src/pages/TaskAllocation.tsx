@@ -1,6 +1,4 @@
 import {
-  Check,
-  ChevronDown,
   Download,
   HeartPulse,
   LayoutDashboard,
@@ -15,7 +13,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  assignTask,
   getDepartments,
   getAllocation,
   getAllocationWebSocketUrl,
@@ -700,112 +697,6 @@ function TeamHealth({ members }: { members: Member[] }) {
   );
 }
 
-function UnassignedQueue({
-  queue,
-  onAssigned,
-}: {
-  queue: QueueTask[];
-  onAssigned: () => Promise<void>;
-}) {
-  const [assigned, setAssigned] = useState<
-    Record<string, string>
-  >({});
-  const [assigningTask, setAssigningTask] = useState<string | null>(null);
-
-  const assign = async (taskId: string, userId: string) => {
-    if (!userId) return;
-    setAssigningTask(taskId);
-    try {
-      await assignTask(taskId, userId);
-      const selectedMember = queue
-        .flatMap((item) => item.options)
-        .find((option) => option.id === userId);
-      setAssigned((current) => ({
-        ...current,
-        [taskId]: selectedMember?.name ?? userId,
-      }));
-      await onAssigned();
-    } finally {
-      setAssigningTask(null);
-    }
-  };
-
-  return (
-    <article className="pf-allocation-side-card pf-allocation-animated-side-card">
-      <div className="pf-allocation-side-card-heading">
-        <div>
-          <span className="pf-allocation-queue-icon">
-            <Users />
-          </span>
-
-          <h2>Unassigned Queue</h2>
-        </div>
-
-        <span className="pf-allocation-pending-count">
-          {queue.length} Pending
-        </span>
-      </div>
-
-      <div className="pf-allocation-queue-list">
-        {queue.map((item) => (
-          <div
-            className="pf-allocation-queue-item pf-allocation-animated-queue-item"
-            key={item.id}
-          >
-            <div className="pf-allocation-queue-item-top">
-              <h3>{item.task}</h3>
-
-              <span
-                className={`queue-priority queue-${item.priority
-                  .toLowerCase()
-                  .replace(" ", "-")}`}
-              >
-                {item.priority}
-              </span>
-            </div>
-
-            <p>
-              Est: <strong>{item.hours}</strong> •{" "}
-              {item.department}
-            </p>
-
-            <div className="pf-allocation-select-wrapper">
-              <select
-                value={assigned[item.id] ?? ""}
-                onChange={(event) => void assign(item.id, event.target.value)}
-                disabled={assigningTask === item.id}
-                aria-label={`Assign ${item.task}`}
-              >
-                <option value="">
-                  Assign to member...
-                </option>
-
-                {item.options.map((option) => (
-                  <option
-                    key={option.id}
-                    value={option.id}
-                  >
-                    {option.name}
-                  </option>
-                ))}
-              </select>
-
-              <ChevronDown />
-            </div>
-
-            {assigned[item.id] && (
-              <div className="pf-allocation-assignment-confirmed pf-allocation-assignment-animation">
-                <Check />
-                Assigned to {assigned[item.id]}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </article>
-  );
-}
-
 export function MTaskAllocation() {
   const navigate = useNavigate();
 
@@ -1023,10 +914,6 @@ export function MTaskAllocation() {
 
             <aside className="pf-allocation-sidebar-content">
               <TeamHealth members={allocation?.members ?? []} />
-              <UnassignedQueue
-                queue={allocation?.queue ?? []}
-                onAssigned={loadAllocation}
-              />
             </aside>
           </div>
         </main>
