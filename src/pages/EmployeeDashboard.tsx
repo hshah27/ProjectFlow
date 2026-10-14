@@ -48,7 +48,7 @@ function Icon({
   }
 }
 
-function Sidebar() {
+export function EmployeeSidebar({ active = "overview" }: { active?: "overview" | "tasks" | "timeline" }) {
   const navigate = useNavigate();
 
   return (
@@ -81,8 +81,9 @@ function Sidebar() {
         >
           <button
             type="button"
-            className="pf-burnout-nav-item pf-burnout-nav-item-active"
+            className={`pf-burnout-nav-item${active === "overview" ? " pf-burnout-nav-item-active" : ""}`}
             onClick={() => navigate("/employee-dashboard")}
+            aria-current={active === "overview" ? "page" : undefined}
           >
             <Icon name="dashboard" />
             Overview
@@ -90,8 +91,9 @@ function Sidebar() {
 
           <button
             type="button"
-            className="pf-burnout-nav-item"
-            onClick={() => navigate("/employee-dashboard")}
+            className={`pf-burnout-nav-item${active === "tasks" ? " pf-burnout-nav-item-active" : ""}`}
+            onClick={() => navigate("/employee/tasks")}
+            aria-current={active === "tasks" ? "page" : undefined}
           >
             <Icon name="tasks" />
             My Tasks
@@ -99,8 +101,9 @@ function Sidebar() {
 
           <button
             type="button"
-            className="pf-burnout-nav-item"
-            onClick={() => navigate("/employee-dashboard")}
+            className={`pf-burnout-nav-item${active === "timeline" ? " pf-burnout-nav-item-active" : ""}`}
+            onClick={() => navigate("/employee/project-timeline")}
+            aria-current={active === "timeline" ? "page" : undefined}
           >
             <Icon name="timeline" />
             Project Timeline
@@ -146,7 +149,7 @@ function Sidebar() {
 export function EmployeeDashboard() {
   return (
     <div className="pf-burnout-page pf-employee-dashboard">
-      <Sidebar />
+      <EmployeeSidebar active="overview" />
 
       <div className="pf-burnout-wrapper">
         <AppNavbar active="dashboard" role="employee" />

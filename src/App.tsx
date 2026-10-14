@@ -10,6 +10,8 @@ import { BurnoutDetection } from './pages/BurnoutDetection';
 import { ProfilePage } from './pages/Profile';
 import { NewProject } from './pages/NewProject';
 import { Projects } from './pages/ProjectList';
+import { ProjectTimeline } from './pages/ProjectTimeline';
+import { EmployeeTasks } from './pages/EmployeeTasks';
 
 export default function App() {
 	return (
@@ -74,6 +76,16 @@ export default function App() {
 			<Route
 				path="/employee-dashboard"
 				element={<EmployeeDashboard />}
+			/>
+
+			<Route
+				path="/employee/project-timeline"
+				element={<ProjectTimeline />}
+			/>
+
+			<Route
+				path="/employee/tasks"
+				element={<EmployeeTasks />}
 			/>
 
 			<Route
