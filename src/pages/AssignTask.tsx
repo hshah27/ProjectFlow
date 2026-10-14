@@ -892,6 +892,14 @@ export function MAssignTask() {
 									{submitting ? 'Saving...' : 'Confirm Assignment'}
 								</button>
 
+								<button
+									type="button"
+									className="assign-confirm"
+								>
+									<Zap />
+									Allocate Automatically
+								</button>
+
 							</div>
 
 						</footer>
