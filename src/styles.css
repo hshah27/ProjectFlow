@@ -13954,3 +13954,145 @@ a {
     left: 16px;
   }
 }
+
+/* ===== AI Auto-Assign panel (Team Workload page) ===== */
+.pf-auto-assign-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pf-auto-assign-copy {
+  margin: 0;
+  color: #8398b1;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.pf-auto-assign-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.pf-auto-assign-button {
+  flex: 1;
+  height: 34px;
+  border: 1px solid #243952;
+  border-radius: 6px;
+  background: #0e192b;
+  color: #cbd8e8;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.pf-auto-assign-button:hover:not(:disabled) {
+  background: #14243b;
+  border-color: #2b405c;
+}
+
+.pf-auto-assign-primary {
+  border-color: #059669;
+  background: #059669;
+  color: #fff;
+}
+
+.pf-auto-assign-primary:hover:not(:disabled) {
+  background: #10b981;
+  border-color: #10b981;
+}
+
+.pf-auto-assign-button:disabled,
+.pf-auto-assign-accept:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pf-auto-assign-error,
+.pf-auto-assign-success {
+  margin: 0;
+  font-size: 10px;
+}
+
+.pf-auto-assign-error {
+  color: #f87171;
+}
+
+.pf-auto-assign-success {
+  color: #34d399;
+}
+
+.pf-auto-assign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pf-auto-assign-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid #1a2a40;
+  border-radius: 8px;
+  background: #0e192b;
+}
+
+.pf-auto-assign-item p {
+  margin: 0;
+  color: #a7b9d0;
+  font-size: 10px;
+}
+
+.pf-auto-assign-item small {
+  color: #7088a3;
+  font-size: 9px;
+}
+
+.pf-auto-assign-item strong {
+  color: #e6eef8;
+  font-size: 11px;
+}
+
+.pf-auto-assign-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pf-auto-assign-confidence {
+  flex-shrink: 0;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  color: #34d399;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.pf-auto-assign-accept {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 5px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pf-auto-assign-skipped-label {
+  color: #f59e0b;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pf-auto-assign-item-skipped {
+  border-color: rgba(245, 158, 11, 0.25);
+}

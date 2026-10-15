@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Plus,
+  Sparkles,
   TrendingUp,
   Users,
   Zap,
@@ -16,6 +17,7 @@ import { useNavigate } from "react-router-dom";
 
 import {
   assignTask,
+  autoAssignTasks,
   getDepartments,
   getAllocation,
   getAllocationWebSocketUrl,
@@ -82,6 +84,24 @@ type AllocationResponse = {
 
 type DepartmentsResponse = {
   departments: Array<{ id: string; name: string }>;
+};
+
+type AutoAssignSuggestion = {
+  taskId: string;
+  taskTitle: string;
+  estimatedHours: number;
+  complexity: "Low" | "Medium" | "High";
+  userId: string;
+  userName: string;
+  confidence: number;
+  reason: string;
+  hoursAfter: number;
+};
+
+type AutoAssignResponse = {
+  applied: boolean;
+  suggestions: AutoAssignSuggestion[];
+  skipped: Array<{ taskId: string; taskTitle: string; reason: string }>;
 };
 
 const members: Member[] = [
@@ -700,6 +720,148 @@ function TeamHealth({ members }: { members: Member[] }) {
   );
 }
 
+function AutoAssignPanel({
+  queueCount,
+  onApplied,
+}: {
+  queueCount: number;
+  onApplied: () => Promise<void>;
+}) {
+  const [result, setResult] = useState<AutoAssignResponse | null>(null);
+  const [busy, setBusy] = useState<"preview" | "apply" | string | null>(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const preview = async () => {
+    setBusy("preview");
+    setError("");
+    setMessage("");
+    try {
+      setResult(await autoAssignTasks<AutoAssignResponse>({ dryRun: true }));
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to generate suggestions.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const applyAll = async () => {
+    setBusy("apply");
+    setError("");
+    try {
+      const data = await autoAssignTasks<AutoAssignResponse>({ dryRun: false });
+      setMessage(
+        `${data.suggestions.length} task${data.suggestions.length === 1 ? "" : "s"} auto-assigned` +
+          (data.skipped.length ? `, ${data.skipped.length} left for manual assignment.` : "."),
+      );
+      setResult(data.skipped.length ? { applied: true, suggestions: [], skipped: data.skipped } : null);
+      await onApplied();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Auto-assignment failed.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Accept a single suggestion through the same endpoint the manual dropdown uses.
+  const acceptOne = async (suggestion: AutoAssignSuggestion) => {
+    setBusy(suggestion.taskId);
+    setError("");
+    try {
+      await assignTask(suggestion.taskId, suggestion.userId);
+      setResult((current) =>
+        current
+          ? { ...current, suggestions: current.suggestions.filter((item) => item.taskId !== suggestion.taskId) }
+          : current,
+      );
+      await onApplied();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to assign task.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const suggestions = result && !result.applied ? result.suggestions : [];
+  const skipped = result?.skipped ?? [];
+
+  return (
+    <article className="pf-allocation-side-card pf-auto-assign-card">
+      <div className="pf-allocation-side-card-heading">
+        <div>
+          <Sparkles />
+          <h2>AI Auto-Assign</h2>
+        </div>
+        <span className="pf-allocation-live-pill">ML</span>
+      </div>
+
+      <p className="pf-auto-assign-copy">
+        Matches each unassigned task to the team member whose skills, department and free hours fit best.
+        Review the picks or let it assign everything. Manual assignment below still works.
+      </p>
+
+      <div className="pf-auto-assign-actions">
+        <button
+          type="button"
+          className="pf-auto-assign-button"
+          disabled={busy !== null || queueCount === 0}
+          onClick={() => void preview()}
+        >
+          {busy === "preview" ? "Analysing..." : "Preview Suggestions"}
+        </button>
+        <button
+          type="button"
+          className="pf-auto-assign-button pf-auto-assign-primary"
+          disabled={busy !== null || queueCount === 0}
+          onClick={() => void applyAll()}
+        >
+          {busy === "apply" ? "Assigning..." : "Auto-Assign All"}
+        </button>
+      </div>
+
+      {error && <p className="pf-auto-assign-error">{error}</p>}
+      {message && <p className="pf-auto-assign-success">{message}</p>}
+
+      {suggestions.length > 0 && (
+        <div className="pf-auto-assign-list">
+          {suggestions.map((item) => (
+            <div className="pf-auto-assign-item" key={item.taskId}>
+              <div className="pf-auto-assign-item-top">
+                <strong>{item.taskTitle}</strong>
+                <span className="pf-auto-assign-confidence">{item.confidence}% match</span>
+              </div>
+              <p>
+                → <strong>{item.userName}</strong> · {item.estimatedHours}h · {item.complexity} complexity
+              </p>
+              <small>{item.reason}</small>
+              <button
+                type="button"
+                className="pf-auto-assign-accept"
+                disabled={busy !== null}
+                onClick={() => void acceptOne(item)}
+              >
+                {busy === item.taskId ? "Assigning..." : "Accept"}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {skipped.length > 0 && (
+        <div className="pf-auto-assign-list">
+          <span className="pf-auto-assign-skipped-label">Needs manual assignment</span>
+          {skipped.map((item) => (
+            <div className="pf-auto-assign-item pf-auto-assign-item-skipped" key={item.taskId}>
+              <strong>{item.taskTitle}</strong>
+              <small>{item.reason}</small>
+            </div>
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}
+
 function UnassignedQueue({
   queue,
   onAssigned,
@@ -1023,6 +1185,10 @@ export function MTaskAllocation() {
 
             <aside className="pf-allocation-sidebar-content">
               <TeamHealth members={allocation?.members ?? []} />
+              <AutoAssignPanel
+                queueCount={allocation?.queue.length ?? 0}
+                onApplied={loadAllocation}
+              />
               <UnassignedQueue
                 queue={allocation?.queue ?? []}
                 onAssigned={loadAllocation}

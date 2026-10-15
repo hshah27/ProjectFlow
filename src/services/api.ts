@@ -184,3 +184,10 @@ export function assignTask(taskId: string, userId: string) {
     body: JSON.stringify({ userId }),
   });
 }
+
+export function autoAssignTasks<T>(options: { taskIds?: string[]; dryRun?: boolean } = {}) {
+  return apiRequest<T>('/allocation/auto-assign', {
+    method: 'POST',
+    body: JSON.stringify(options),
+  });
+}

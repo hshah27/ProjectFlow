@@ -12,7 +12,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { assignTask, createTask, getAllocation, getDepartments, getEmployeeList, getProjects } from '../services/api';
+import { assignTask, autoAssignTasks, createTask, getAllocation, getDepartments, getEmployeeList, getProjects } from '../services/api';
 import { AppNavbar } from '../components/AppNavbar';
 
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
@@ -395,6 +395,33 @@ export function MAssignTask() {
 			navigate('/manager/task-allocation');
 		} catch (requestError) {
 			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to assign task.');
+		} finally {
+			setSubmitting(false);
+		}
+	};
+
+	const handleAutoAllocate = async () => {
+		if (!selectedTask) {
+			return;
+		}
+
+		try {
+			setSubmitting(true);
+			setErrorMessage('');
+			const result = await autoAssignTasks<{
+				suggestions: Array<{ userName: string; confidence: number }>;
+				skipped: Array<{ reason: string }>;
+			}>({ taskIds: [selectedTask.id] });
+
+			if (result.suggestions.length) {
+				const pick = result.suggestions[0];
+				setSuccessMessage(`${selectedTask.title} auto-assigned to ${pick.userName} (${pick.confidence}% match).`);
+				await loadAllocation();
+			} else {
+				setErrorMessage(result.skipped[0]?.reason ?? 'No suitable team member found. Assign manually.');
+			}
+		} catch (requestError) {
+			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to auto-assign task.');
 		} finally {
 			setSubmitting(false);
 		}
@@ -891,6 +918,8 @@ export function MAssignTask() {
 								<button
 									type="button"
 									className="assign-confirm"
+									disabled={submitting || !selectedTask}
+									onClick={handleAutoAllocate}
 								>
 									<Zap />
 									Allocate Automatically
