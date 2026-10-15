@@ -12,7 +12,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { assignTask, createTask, getAllocation, getDepartments, getEmployeeList, getProjects } from '../services/api';
+import { assignTask, autoAssignTasks, createTask, getAllocation, getDepartments, getEmployeeList, getProjects } from '../services/api';
 import { AppNavbar } from '../components/AppNavbar';
 
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
@@ -37,8 +37,7 @@ type Employee = {
 	id: string;
 	initials: string;
 	name: string;
-	role: string;
-	squad: string;
+	department: string;
 	hours: number;
 	capacity: number;
 	headroom: number;
@@ -84,7 +83,6 @@ type EmployeesResponse = {
 	employees: Array<{
 		id: string;
 		fullName: string;
-		role: 'EMPLOYEE';
 		department: string | null;
 		teamName: string | null;
 	}>;
@@ -301,8 +299,7 @@ export function MAssignTask() {
 			id: employee.id,
 			initials: getInitials(employee.fullName),
 			name: employee.fullName,
-			role: employee.role,
-			squad: employee.teamName ?? employee.department ?? 'Unassigned squad',
+			department: employee.department ?? 'Unassigned department',
 			hours,
 			capacity,
 			headroom: Math.max(40 - hours, 0),
@@ -398,6 +395,33 @@ export function MAssignTask() {
 			navigate('/manager/task-allocation');
 		} catch (requestError) {
 			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to assign task.');
+		} finally {
+			setSubmitting(false);
+		}
+	};
+
+	const handleAutoAllocate = async () => {
+		if (!selectedTask) {
+			return;
+		}
+
+		try {
+			setSubmitting(true);
+			setErrorMessage('');
+			const result = await autoAssignTasks<{
+				suggestions: Array<{ userName: string; confidence: number }>;
+				skipped: Array<{ reason: string }>;
+			}>({ taskIds: [selectedTask.id] });
+
+			if (result.suggestions.length) {
+				const pick = result.suggestions[0];
+				setSuccessMessage(`${selectedTask.title} auto-assigned to ${pick.userName} (${pick.confidence}% match).`);
+				await loadAllocation();
+			} else {
+				setErrorMessage(result.skipped[0]?.reason ?? 'No suitable team member found. Assign manually.');
+			}
+		} catch (requestError) {
+			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to auto-assign task.');
 		} finally {
 			setSubmitting(false);
 		}
@@ -757,8 +781,7 @@ export function MAssignTask() {
 														</div>
 
 														<small>
-															{employee.role} ·{' '}
-															{employee.squad}
+															{employee.department}
 														</small>
 
 														<div className="assign-capacity-row">
@@ -895,6 +918,8 @@ export function MAssignTask() {
 								<button
 									type="button"
 									className="assign-confirm"
+									disabled={submitting || !selectedTask}
+									onClick={handleAutoAllocate}
 								>
 									<Zap />
 									Allocate Automatically
