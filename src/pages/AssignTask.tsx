@@ -37,8 +37,7 @@ type Employee = {
 	id: string;
 	initials: string;
 	name: string;
-	role: string;
-	squad: string;
+	department: string;
 	hours: number;
 	capacity: number;
 	headroom: number;
@@ -84,7 +83,6 @@ type EmployeesResponse = {
 	employees: Array<{
 		id: string;
 		fullName: string;
-		role: 'EMPLOYEE';
 		department: string | null;
 		teamName: string | null;
 	}>;
@@ -301,8 +299,7 @@ export function MAssignTask() {
 			id: employee.id,
 			initials: getInitials(employee.fullName),
 			name: employee.fullName,
-			role: employee.role,
-			squad: employee.teamName ?? employee.department ?? 'Unassigned squad',
+			department: employee.department ?? 'Unassigned department',
 			hours,
 			capacity,
 			headroom: Math.max(40 - hours, 0),
@@ -757,8 +754,7 @@ export function MAssignTask() {
 														</div>
 
 														<small>
-															{employee.role} ·{' '}
-															{employee.squad}
+															{employee.department}
 														</small>
 
 														<div className="assign-capacity-row">
