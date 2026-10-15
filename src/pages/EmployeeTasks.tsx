@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AppNavbar } from "../components/AppNavbar";
 import { EmployeeSidebar } from "./EmployeeDashboard";
-import "./EmployeeTasks.css";
+import { getTasks } from "../services/api";
 
 type Status = "In Progress" | "Under Review" | "Completed" | "Backlog";
 type TaskSection = "today" | "week" | "backlog";
 type Priority = "High" | "Medium" | "Low";
 type Task = {
-  id: number;
+  id: string;
   title: string;
   priority: Priority;
   team: string;
@@ -22,18 +22,67 @@ type Task = {
 
 type Tab = "All" | Status;
 
-const initialTasks: Task[] = [
-  { id: 1, title: "Update API Endpoint logic for Stripe Webhooks", priority: "High", team: "Core App Squad • Sprint 24", estimate: "4h", logged: "2.5h", status: "In Progress", section: "today", blocker: true },
-  { id: 2, title: "Draft technical specs for Auth Flow v2.1", priority: "Medium", team: "Infra Squad • Security", estimate: "3h", logged: "1h", due: "Due Today, 5:00 PM", status: "In Progress", section: "today" },
-  { id: 3, title: "Review pull requests from Junior Devs (PR #142, #145)", priority: "Low", team: "Core App Squad • Code Review", estimate: "2h", status: "In Progress", section: "week" },
-  { id: 4, title: "Implement responsive table styling in Component Library", priority: "Medium", team: "Design System Migration", estimate: "6h", logged: "4h", status: "In Progress", section: "week", progress: 66 },
-  { id: 5, title: "Prepare API integration tests", priority: "Medium", team: "Core App Squad", estimate: "3h", status: "Backlog", section: "backlog" },
-];
+type ApiTask = {
+  id: string;
+  title: string;
+  department: string | null;
+  sprint: string | null;
+  status: "TODO" | "IN_PROGRESS" | "DONE";
+  priority: number;
+  estimatedHours: number;
+  dueDate: string | null;
+  project: { name: string };
+};
 
-const recentlyCompleted = [
-  { title: "Migrate Redis cache configuration to VPC", date: "Yesterday" },
-  { title: "Setup Jest testing harness for timeline calculations", date: "2 days ago" },
-];
+type TasksResponse = {
+  tasks: ApiTask[];
+};
+
+function mapPriority(priority: number): Priority {
+  if (priority <= 2) return "High";
+  if (priority === 3) return "Medium";
+  return "Low";
+}
+
+function mapStatus(status: ApiTask["status"]): Status {
+  if (status === "DONE") return "Completed";
+  if (status === "IN_PROGRESS") return "In Progress";
+  return "Backlog";
+}
+
+function mapSection(task: ApiTask): TaskSection {
+  if (task.status === "TODO") return "backlog";
+
+  if (task.dueDate && new Date(task.dueDate).toDateString() === new Date().toDateString()) {
+    return "today";
+  }
+
+  return "week";
+}
+
+function formatDueDate(dueDate: string | null) {
+  if (!dueDate) return undefined;
+
+  return `Due ${new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(dueDate))}`;
+}
+
+function mapTask(task: ApiTask): Task {
+  return {
+    id: task.id,
+    title: task.title,
+    priority: mapPriority(task.priority),
+    team: [task.project.name, task.department, task.sprint].filter(Boolean).join(" • "),
+    estimate: `${task.estimatedHours}h`,
+    due: formatDueDate(task.dueDate),
+    status: mapStatus(task.status),
+    section: mapSection(task),
+  };
+}
 
 const Icon = ({ children }: { children: ReactNode }) => (
   <span className="material-symbols-outlined" aria-hidden="true">{children}</span>
@@ -46,7 +95,7 @@ function TaskCard({
   onMenu,
 }: {
   task: Task;
-  onComplete: (id: number) => void;
+  onComplete: (id: string) => void;
   onFocus: (title: string) => void;
   onMenu: (task: Task) => void;
 }) {
@@ -113,7 +162,9 @@ function FocusTimer({ focusTask, onLog }: { focusTask: string; onLog: (timer: st
 }
 
 export function EmployeeTasks() {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("All");
   const [search, setSearch] = useState("");
   const [completedOpen, setCompletedOpen] = useState(true);
@@ -124,6 +175,29 @@ export function EmployeeTasks() {
   const [priorityFilter, setPriorityFilter] = useState<Priority | "All">("All");
   const [notice, setNotice] = useState("");
 
+  useEffect(() => {
+    let active = true;
+
+    const loadTasks = async () => {
+      try {
+        const response = await getTasks<TasksResponse>();
+        if (active) setTasks(response.tasks.map(mapTask));
+      } catch (requestError) {
+        if (active) {
+          setError(requestError instanceof Error ? requestError.message : "Unable to load your tasks.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadTasks();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const filteredTasks = tasks.filter((task) => {
     const matchesTab = tab === "All" ? task.status !== "Completed" : task.status === tab;
     const matchesPriority = priorityFilter === "All" || task.priority === priorityFilter;
@@ -131,7 +205,7 @@ export function EmployeeTasks() {
     return matchesTab && matchesPriority && matchesSearch;
   });
 
-  const completeTask = (id: number) => setTasks((current) => current.map((task) => (
+  const completeTask = (id: string) => setTasks((current) => current.map((task) => (
     task.id === id
       ? { ...task, status: task.status === "Completed" ? "In Progress" : "Completed" }
       : task
@@ -147,7 +221,7 @@ export function EmployeeTasks() {
     event.preventDefault();
     if (!newTitle.trim()) return;
     setTasks((current) => [...current, {
-      id: Date.now(),
+      id: String(Date.now()),
       title: newTitle.trim(),
       priority: "Medium",
       team: "Core App Squad",
@@ -176,11 +250,19 @@ export function EmployeeTasks() {
   const completedCount = tasks.filter((task) => task.status === "Completed").length;
   const reviewCount = tasks.filter((task) => task.status === "Under Review").length;
   const backlogCount = tasks.filter((task) => task.status === "Backlog").length;
+  const completedTasks = tasks.filter((task) => task.status === "Completed");
+  const dueTodayCount = tasks.filter((task) => task.section === "today").length;
+  const upcomingDeadlineCount = tasks.filter((task) => task.due).length;
+  const highRiskCount = tasks.filter((task) => task.priority === "High" && task.due).length;
+  const effortRemaining = tasks
+    .filter((task) => task.status !== "Completed")
+    .reduce((total, task) => total + Number.parseFloat(task.estimate), 0);
+  const effortProgress = Math.min(Math.round((effortRemaining / 40) * 100), 100);
   const tabOptions: { value: Tab; label: string; count?: number }[] = [
     { value: "All", label: "All", count: tasks.filter((task) => task.status !== "Completed").length },
     { value: "In Progress", label: "In Progress", count: inProgressCount },
     { value: "Under Review", label: "Under Review", count: reviewCount },
-    { value: "Completed", label: "Completed", count: 12 + completedCount },
+    { value: "Completed", label: "Completed", count: completedCount },
     { value: "Backlog", label: "Backlog", count: backlogCount },
   ];
 
@@ -193,7 +275,6 @@ export function EmployeeTasks() {
           <div className="employee-tasks-content">
             <section className="employee-tasks-heading">
               <div>
-                <div className="employee-sprint-label"><i />SPRINT 24 <span>·</span> ACTIVE WORK SESSION</div>
                 <h1>My Tasks</h1>
                 <p>Track sprint deliverables, prioritize daily work, and monitor estimated completion.</p>
               </div>
@@ -202,17 +283,18 @@ export function EmployeeTasks() {
                   <button className="employee-task-button secondary" type="button" aria-expanded={filterOpen} onClick={() => setFilterOpen((open) => !open)}><Icon>tune</Icon>Filter &amp; Sort</button>
                   {filterOpen && <div className="employee-filter-popover"><label htmlFor="task-priority">Priority</label><select id="task-priority" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value as Priority | "All")}><option>All</option><option>High</option><option>Medium</option><option>Low</option></select><button type="button" onClick={() => { setPriorityFilter("All"); setFilterOpen(false); }}>Reset filters</button></div>}
                 </div>
-                <button className="employee-task-button primary" type="button" onClick={() => setCreateOpen(true)}><Icon>add</Icon>Create Task</button>
               </div>
             </section>
 
+            {loading && <div className="employee-task-empty">Loading your tasks...</div>}
+            {error && <div className="employee-task-notice" role="alert">{error}</div>}
             {notice && <div className="employee-task-notice" role="status">{notice}<button type="button" aria-label="Dismiss" onClick={() => setNotice("")}>×</button></div>}
 
             <section className="employee-task-kpis" aria-label="Task summary">
-              <article className="employee-task-kpi"><div className="employee-kpi-top">Tasks in progress<span className="employee-kpi-icon green"><Icon>pending_actions</Icon></span></div><div className="employee-kpi-number"><b>{inProgressCount}</b><span className="green-text">Active now</span></div><div className="employee-kpi-track"><i className="green-fill" style={{ width: "62%" }} /></div><p>2 due today, 3 upcoming</p></article>
-              <article className="employee-task-kpi"><div className="employee-kpi-top">Completed this sprint<span className="employee-kpi-icon mint"><Icon>task_alt</Icon></span></div><div className="employee-kpi-number"><b>{12 + completedCount}</b><span className="mint-text">+3 vs Sprint 23</span></div><div className="employee-kpi-track"><i className="mint-fill" style={{ width: "85%" }} /></div><p>85% on-time completion rate</p></article>
-              <article className="employee-task-kpi"><div className="employee-kpi-top">Upcoming deadlines<span className="employee-kpi-icon red"><Icon>crisis_alert</Icon></span></div><div className="employee-kpi-number"><b>3</b><span className="red-text">1 high risk</span></div><div className="employee-kpi-track"><i className="red-fill" style={{ width: "45%" }} /></div><p className="red-text">Critical: Stripe Webhooks API</p></article>
-              <article className="employee-task-kpi"><div className="employee-kpi-top">Effort remaining<span className="employee-kpi-icon blue"><Icon>timelapse</Icon></span></div><div className="employee-kpi-number"><b>18.5<small>h</small></b><span className="blue-text">Healthy</span></div><div className="employee-kpi-track"><i className="blue-fill" style={{ width: "72%" }} /></div><p>Capacity: 32h / 40h this week</p></article>
+              <article className="employee-task-kpi"><div className="employee-kpi-top">Tasks in progress<span className="employee-kpi-icon green"><Icon>pending_actions</Icon></span></div><div className="employee-kpi-number"><b>{inProgressCount}</b><span className="green-text">Active now</span></div><div className="employee-kpi-track"><i className="green-fill" style={{ width: `${Math.min(inProgressCount * 20, 100)}%` }} /></div><p>{dueTodayCount} due today, {upcomingDeadlineCount} upcoming</p></article>
+              <article className="employee-task-kpi"><div className="employee-kpi-top">Completed this sprint<span className="employee-kpi-icon mint"><Icon>task_alt</Icon></span></div><div className="employee-kpi-number"><b>{completedCount}</b><span className="mint-text">{completedCount ? "Completed" : "No completions"}</span></div><div className="employee-kpi-track"><i className="mint-fill" style={{ width: `${Math.min(completedCount * 20, 100)}%` }} /></div><p>{tasks.length} total tasks tracked</p></article>
+              <article className="employee-task-kpi"><div className="employee-kpi-top">Upcoming deadlines<span className="employee-kpi-icon red"><Icon>crisis_alert</Icon></span></div><div className="employee-kpi-number"><b>{upcomingDeadlineCount}</b><span className="red-text">{highRiskCount} high risk</span></div><div className="employee-kpi-track"><i className="red-fill" style={{ width: `${Math.min(upcomingDeadlineCount * 20, 100)}%` }} /></div><p className="red-text">Live task schedule</p></article>
+              <article className="employee-task-kpi"><div className="employee-kpi-top">Effort remaining<span className="employee-kpi-icon blue"><Icon>timelapse</Icon></span></div><div className="employee-kpi-number"><b>{effortRemaining}<small>h</small></b><span className="blue-text">{effortRemaining <= 32 ? "Healthy" : "High load"}</span></div><div className="employee-kpi-track"><i className="blue-fill" style={{ width: `${effortProgress}%` }} /></div><p>Estimated active workload</p></article>
             </section>
 
             <section className="employee-task-layout">
@@ -231,22 +313,11 @@ export function EmployeeTasks() {
                   {filteredTasks.some((task) => task.section === "backlog") && renderSection("BACKLOG", "backlog", filteredTasks.filter((task) => task.section === "backlog"))}
                 </>}
                 <section className="employee-completed-panel">
-                  <button className="employee-completed-toggle" type="button" aria-expanded={completedOpen} onClick={() => setCompletedOpen((open) => !open)}><span><Icon>check_circle</Icon><b>Completed recently</b><small>12</small></span><Icon>{completedOpen ? "expand_less" : "expand_more"}</Icon></button>
-                  {completedOpen && <div className="employee-completed-list">{recentlyCompleted.map((task) => <div className="employee-completed-item" key={task.title}><span><Icon>done</Icon><s>{task.title}</s></span><time>{task.date}</time></div>)}</div>}
+                  <button className="employee-completed-toggle" type="button" aria-expanded={completedOpen} onClick={() => setCompletedOpen((open) => !open)}><span><Icon>check_circle</Icon><b>Completed recently</b><small>{completedCount}</small></span><Icon>{completedOpen ? "expand_less" : "expand_more"}</Icon></button>
+                  {completedOpen && <div className="employee-completed-list">{completedTasks.slice(0, 3).map((task) => <div className="employee-completed-item" key={task.id}><span><Icon>done</Icon><s>{task.title}</s></span><time>Completed</time></div>)}</div>}
                 </section>
               </div>
 
-              <aside className="employee-task-insights">
-                <FocusTimer focusTask={focusTask} onLog={(timer) => setNotice(`Logged ${timer} for ${focusTask}`)} />
-                <section className="employee-task-widget">
-                  <div className="employee-widget-heading"><span>Milestones</span><button type="button" onClick={() => setNotice("Roadmap view is not available yet.")}>View roadmap <b>→</b></button></div>
-                  <div className="employee-task-milestones">
-                    <div className="employee-task-milestone"><i className="red"><Icon>flag</Icon></i><div><div><b>Sprint 24 Code Freeze</b><strong className="red-text">2 days</strong></div><p>Branch cut · Regression begins</p></div></div>
-                    <div className="employee-task-milestone"><i><Icon>check_box</Icon></i><div><div><b>QA Regression Sign-off</b><strong>5 days</strong></div><p>Staging smoke tests</p></div></div>
-                    <div className="employee-task-milestone"><i className="mint"><Icon>rocket_launch</Icon></i><div><div><b>Production Deployment v2.4</b><strong className="green-text">8 days</strong></div><p>Core cluster canary rollout</p></div></div>
-                  </div>
-                </section>
-              </aside>
             </section>
           </div>
         </main>

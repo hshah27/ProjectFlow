@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, Download, Plus, X } from "lucide-react";
 
 import { AppNavbar } from "../components/AppNavbar";
 import { EmployeeSidebar } from "./EmployeeDashboard";
-import "./ProjectTimeline.css";
+import { getTasks } from "../services/api";
 
-type Squad = "Squad Alpha" | "Core App" | "Infra Squad" | "Mobile Squad";
+type Squad = string;
 type Tone = "rose" | "amber" | "emerald";
 type TimelineTask = {
   title: string;
@@ -26,20 +26,22 @@ type Milestone = {
   tone: Tone;
 };
 
-const tasks: TimelineTask[] = [
-  { title: "Checkout Flow Redesign & Handoff", squad: "Squad Alpha", owner: "Alex Rivera", status: "On track", tone: "emerald", start: 0, width: 42, progress: 75 },
-  { title: "Stripe Billing Portal & Webhooks", squad: "Infra Squad", owner: "Marcus Vance", status: "+9d predicted slip", tone: "rose", start: 12, width: 38, progress: 48, note: "Blocks Checkout Flow GA" },
-  { title: "Auth Flow V2 Refactor & SSO", squad: "Core App", owner: "Jamie Lin", status: "+8d cascade risk", tone: "amber", start: 28, width: 40, progress: 58, note: "Waiting on webhook event signatures" },
-  { title: "Design System Migration v2", squad: "Squad Alpha", owner: "Alex R. & Sophia C.", status: "Ahead by 3d", tone: "emerald", start: 0, width: 60, progress: 92 },
-  { title: "Mobile App Biometric Login", squad: "Mobile Squad", owner: "Liam K.", status: "On track", tone: "emerald", start: 30, width: 35, progress: 68 },
-];
+type TimelineApiTask = {
+  id: string;
+  title: string;
+  department: string | null;
+  status: "TODO" | "IN_PROGRESS" | "DONE";
+  dueDate: string | null;
+  project: { name: string };
+};
+
+type TimelineTasksResponse = { tasks: TimelineApiTask[] };
 
 const startingMilestones: Milestone[] = [
   { title: "API Contract Freeze", target: "Oct 25", team: "Infra Squad", probability: "82% slip risk", tone: "rose" },
   { title: "Design QA Sign-off", target: "Oct 29", team: "Squad Alpha", probability: "45% slip risk", tone: "amber" },
   { title: "Alpha Staging Deploy", target: "Nov 05", team: "Core App", probability: "12% slip risk", tone: "emerald" },
 ];
-const squads = ["All squads", "Squad Alpha", "Core App", "Infra Squad", "Mobile Squad"];
 const scales = ["Weeks", "Months", "Sprints"] as const;
 const scaleLabels = {
   Weeks: ["Oct 16", "Oct 23", "Oct 30", "Nov 06", "Nov 13", "Nov 20", "Nov 27", "Dec 04"],
@@ -48,13 +50,44 @@ const scaleLabels = {
 };
 
 export function ProjectTimeline() {
+  const [tasks, setTasks] = useState<TimelineTask[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [selectedSquad, setSelectedSquad] = useState("All squads");
   const [scale, setScale] = useState<(typeof scales)[number]>("Weeks");
   const [milestones, setMilestones] = useState(startingMilestones);
   const [showMilestoneForm, setShowMilestoneForm] = useState(false);
   const [milestoneTitle, setMilestoneTitle] = useState("");
   const [milestoneDate, setMilestoneDate] = useState("");
+
+  useEffect(() => {
+    void getTasks<TimelineTasksResponse>()
+      .then((response) => {
+        setTasks(response.tasks.map((task, index) => {
+          const progress = task.status === "DONE" ? 100 : task.status === "IN_PROGRESS" ? 50 : 0;
+          const tone: Tone = task.status === "DONE" ? "emerald" : task.dueDate ? "amber" : "emerald";
+          return {
+            title: task.title,
+            squad: task.project.name,
+            owner: task.department ?? "Project team",
+            status: task.status === "DONE" ? "Complete" : task.status === "IN_PROGRESS" ? "In progress" : "Backlog",
+            tone,
+            start: (index * 9) % 35,
+            width: Math.max(25, 65 - index * 4),
+            progress,
+            note: task.dueDate ? `Due ${new Date(task.dueDate).toLocaleDateString()}` : undefined,
+          };
+        }));
+      })
+      .catch((requestError) => setError(requestError instanceof Error ? requestError.message : "Unable to load timeline data."))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const squads = useMemo(() => ["All squads", ...Array.from(new Set(tasks.map((task) => task.squad)))], [tasks]);
   const visibleTasks = selectedSquad === "All squads" ? tasks : tasks.filter((task) => task.squad === selectedSquad);
+  const completedTasks = tasks.filter((task) => task.progress === 100).length;
+  const delayedTasks = tasks.filter((task) => task.tone === "rose").length;
+  const onTrackPercent = tasks.length ? Math.round((completedTasks / tasks.length) * 100) : 0;
 
   function exportTimeline() {
     const rows = [
@@ -100,11 +133,14 @@ export function ProjectTimeline() {
             </div>
           </section>
 
+          {loading && <p className="pf-timeline-empty">Loading live task timeline...</p>}
+          {error && <p className="pf-timeline-empty">{error}</p>}
+
           <section className="pf-timeline-metrics" aria-label="Delivery metrics">
-            <article className="pf-timeline-metric"><span>Overall on track</span><div><strong>78%</strong><small>9 of 12 projects</small></div><div className="pf-timeline-meter"><i className="tone-emerald" style={{ width: "78%" }} /></div><p>9 on track, 3 delayed</p></article>
-            <article className="pf-timeline-metric"><span>Predicted delays</span><div><strong>3</strong><small>projects impacted</small></div><div className="pf-timeline-meter"><i className="tone-rose" style={{ width: "65%" }} /></div><p className="text-rose">Action needed · +8d average slip</p></article>
-            <article className="pf-timeline-metric"><span>Critical bottleneck</span><div><strong className="metric-project-name">Auth Flow V2</strong></div><div className="pf-timeline-meter"><i className="tone-amber" style={{ width: "85%" }} /></div><p className="text-amber">Blocked by Stripe Webhooks</p></article>
-            <article className="pf-timeline-metric"><span>Schedule confidence</span><div><strong>64%</strong><small>forecast stability</small></div><div className="pf-timeline-meter"><i className="tone-blue" style={{ width: "64%" }} /></div><p>Forecast shows moderate variance</p></article>
+            <article className="pf-timeline-metric"><span>Overall on track</span><div><strong>{onTrackPercent}%</strong><small>{completedTasks} of {tasks.length} tasks complete</small></div><div className="pf-timeline-meter"><i className="tone-emerald" style={{ width: `${onTrackPercent}%` }} /></div><p>{completedTasks} complete, {tasks.length - completedTasks} remaining</p></article>
+            <article className="pf-timeline-metric"><span>Predicted delays</span><div><strong>{delayedTasks}</strong><small>tasks impacted</small></div><div className="pf-timeline-meter"><i className="tone-rose" style={{ width: `${tasks.length ? Math.round((delayedTasks / tasks.length) * 100) : 0}%` }} /></div><p className="text-rose">Based on due-date signals</p></article>
+            <article className="pf-timeline-metric"><span>Critical bottleneck</span><div><strong className="metric-project-name">{tasks.find((task) => task.tone === "amber")?.title ?? "No active bottleneck"}</strong></div><div className="pf-timeline-meter"><i className="tone-amber" style={{ width: tasks.some((task) => task.tone === "amber") ? "85%" : "0%" }} /></div><p className="text-amber">Live task risk signal</p></article>
+            <article className="pf-timeline-metric"><span>Schedule confidence</span><div><strong>{tasks.length ? `${Math.max(0, 100 - delayedTasks * 10)}%` : "0%"}</strong><small>forecast stability</small></div><div className="pf-timeline-meter"><i className="tone-blue" style={{ width: `${tasks.length ? Math.max(0, 100 - delayedTasks * 10) : 0}%` }} /></div><p>Calculated from current task data</p></article>
           </section>
 
           <section className="pf-timeline-content">
