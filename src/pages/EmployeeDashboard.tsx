@@ -1,9 +1,43 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { CheckSquare, HelpCircle, LayoutDashboard, LogOut, TrendingUp, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { AppNavbar } from "../components/AppNavbar";
 import { getUserName } from "./DashboardLayout";
+import { getTasks } from "../services/api";
+
+type DashboardTask = {
+  id: string;
+  title: string;
+  status: "TODO" | "IN_PROGRESS" | "DONE";
+  priority: number;
+  dueDate: string | null;
+  project: { name: string };
+};
+
+type DashboardTasksResponse = {
+  tasks: DashboardTask[];
+};
+
+function priorityLabel(priority: number) {
+  if (priority <= 2) return "High";
+  if (priority === 3) return "Medium";
+  return "Low";
+}
+
+function dueLabel(dueDate: string | null) {
+  if (!dueDate) return "No due date";
+
+  const date = new Date(dueDate);
+  const today = new Date();
+  const tomorrow = new Date();
+  tomorrow.setDate(today.getDate() + 1);
+
+  if (date.toDateString() === today.toDateString()) return "Due Today";
+  if (date.toDateString() === tomorrow.toDateString()) return "Tomorrow";
+
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
 
 type IconName =
   | "dashboard"
@@ -164,6 +198,28 @@ export function EmployeeDashboard() {
 
 function EmployeeContent() {
   const userName = getUserName();
+  const [tasks, setTasks] = useState<DashboardTask[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    void getTasks<DashboardTasksResponse>()
+      .then((response) => setTasks(response.tasks))
+      .catch((requestError) => {
+        setTasks([]);
+        setError(requestError instanceof Error ? requestError.message : "Unable to load your tasks.");
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const completedTasks = tasks.filter((task) => task.status === "DONE").length;
+  const activeTasks = tasks.filter((task) => task.status === "IN_PROGRESS").length;
+  const backlogTasks = tasks.filter((task) => task.status === "TODO").length;
+  const totalTasks = tasks.length;
+  const deadlineCount = tasks.filter((task) => task.dueDate && task.status !== "DONE").length;
+  const completedPercent = totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  const activePercent = totalTasks ? Math.round((activeTasks / totalTasks) * 100) : 0;
+  const backlogPercent = totalTasks ? Math.round((backlogTasks / totalTasks) * 100) : 0;
 
   return (
     <>
@@ -173,40 +229,43 @@ function EmployeeContent() {
         </div>
       </div>
 
+      {loading && <p className="profile-loading">Loading your task dashboard...</p>}
+      {error && <p className="profile-error" role="alert">{error}</p>}
+
       <section className="employee-grid">
         <div>
           <article className="panel project-card">
-            <span className="pill">On Track</span>
+            <span className="pill">{activeTasks} Active</span>
 
-            <h2>Alpha Redesign</h2>
+            <h2>Task Progress</h2>
 
-            <p>Core Infrastructure Migration</p>
+            <p>Your current task workload</p>
 
             <b>
-              Overall Progress <em>68%</em>
+              Overall Progress <em>{completedPercent}%</em>
             </b>
 
             <div className="big-progress">
-              <i />
+              <i style={{ width: `${completedPercent}%` }} />
             </div>
 
             <div className="phases">
               <span>
-                Phase 1: Setup
+                Completed
                 <br />
-                <b>100%</b>
+                <b>{completedTasks} · {completedPercent}%</b>
               </span>
 
               <span>
-                Phase 2: Dev
+                In Progress
                 <br />
-                <b>75%</b>
+                <b>{activeTasks} · {activePercent}%</b>
               </span>
 
               <span>
-                Phase 3: QA
+                Backlog
                 <br />
-                <b>0%</b>
+                <b>{backlogTasks} · {backlogPercent}%</b>
               </span>
             </div>
           </article>
@@ -214,58 +273,42 @@ function EmployeeContent() {
           <article className="panel tasks">
             <h2>My Tasks</h2>
 
-            {[
-              "Update API Endpoint logic",
-              "Draft technical specs for v2.1",
-              "Review pull requests from Junior Devs",
-            ].map((task, index) => (
-              <p key={task}>
-                <input type="checkbox" />
+            {tasks.filter((task) => task.status !== "DONE").slice(0, 3).map((task) => (
+              <p key={task.id}>
+                <input type="checkbox" checked={false} readOnly aria-label={`Complete ${task.title}`} />
 
                 <span>
-                  {task}
+                  {task.title}
 
                   <small>
-                    {index ? "Tomorrow" : "Due Today"}
+                    {dueLabel(task.dueDate)} · {task.project.name}
                   </small>
                 </span>
 
                 <em>
-                  {["High", "Medium", "Low"][index]}
+                  {priorityLabel(task.priority)}
                 </em>
               </p>
             ))}
+
+            {!loading && tasks.filter((task) => task.status !== "DONE").length === 0 && (
+              <p>No active tasks assigned.</p>
+            )}
           </article>
         </div>
 
         <aside>
-          <article className="panel insight">
-            <h2>⚠ Insight Engine</h2>
-
-            <p>
-              Analyzing your current velocity against upcoming
-              milestones.
-            </p>
-
-            <blockquote>
-              <b>Risk Detected: API Integration</b>
-              <br />
-              The Payment Gateway milestone is predicted to be
-              delayed by 2 days.
-            </blockquote>
-          </article>
-
           <article className="panel stats">
             <h2>My Stats</h2>
 
             <div>
               <strong>
-                12
+                {completedTasks}
                 <small>Tasks Done</small>
               </strong>
 
               <strong>
-                3
+                {deadlineCount}
                 <small>Active Deadlines</small>
               </strong>
             </div>

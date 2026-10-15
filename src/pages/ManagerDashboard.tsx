@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { AppNavbar } from "../components/AppNavbar";
+import { getAllocation, getTasks } from "../services/api";
 
 /* =========================================================
    TYPES
@@ -502,6 +503,23 @@ function TeamHealthCard() {
 
 function TaskAllocationCard() {
   const navigate = useNavigate();
+  const [stats, setStats] = React.useState({ total: 0, assigned: 0, unassigned: 0, overloaded: 0 });
+
+  React.useEffect(() => {
+    void Promise.all([
+      getTasks<{ tasks: Array<{ assignee: { id: string } | null }> }>(),
+      getAllocation<{ metrics: { unassignedTasks: number; overloadedMembers: number } }>(),
+    ]).then(([taskResponse, allocationResponse]) => {
+      const assigned = taskResponse.tasks.filter((task) => task.assignee).length;
+      const unassigned = allocationResponse.metrics.unassignedTasks;
+      setStats({
+        total: assigned + unassigned,
+        assigned,
+        unassigned,
+        overloaded: allocationResponse.metrics.overloadedMembers,
+      });
+    });
+  }, []);
 
   return (
     <section className="manager-panel manager-task-panel manager-animated-panel">
@@ -547,7 +565,7 @@ function TaskAllocationCard() {
           </div>
 
           <div>
-            <strong>24</strong>
+            <strong>{stats.total}</strong>
             <span>Total Tasks</span>
           </div>
         </div>
@@ -561,7 +579,7 @@ function TaskAllocationCard() {
           </div>
 
           <div>
-            <strong>18</strong>
+            <strong>{stats.assigned}</strong>
             <span>Assigned</span>
           </div>
         </div>
@@ -575,7 +593,7 @@ function TaskAllocationCard() {
           </div>
 
           <div>
-            <strong>5</strong>
+            <strong>{stats.unassigned}</strong>
             <span>Unassigned</span>
           </div>
         </div>
@@ -589,7 +607,7 @@ function TaskAllocationCard() {
           </div>
 
           <div>
-            <strong>4</strong>
+            <strong>{stats.overloaded}</strong>
             <span>Overdue</span>
           </div>
         </div>
