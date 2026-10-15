@@ -763,7 +763,6 @@ function AutoAssignPanel({
     }
   };
 
-  // Accept a single suggestion through the same endpoint the manual dropdown uses.
   const acceptOne = async (suggestion: AutoAssignSuggestion) => {
     setBusy(suggestion.taskId);
     setError("");
@@ -831,7 +830,7 @@ function AutoAssignPanel({
                 <span className="pf-auto-assign-confidence">{item.confidence}% match</span>
               </div>
               <p>
-                → <strong>{item.userName}</strong> · {item.estimatedHours}h · {item.complexity} complexity
+                - <strong>{item.userName}</strong> · {item.estimatedHours}h · {item.complexity} complexity
               </p>
               <small>{item.reason}</small>
               <button
