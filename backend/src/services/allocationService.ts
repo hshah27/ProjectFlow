@@ -8,17 +8,31 @@ export const assignmentSchema = z.object({
   userId: z.string().trim().min(1, 'A team member is required.'),
 });
 
-export const createTaskSchema = z.object({
-  projectId: z.string().trim().min(1).optional(),
-  title: z.string().trim().min(1, 'A task title is required.'),
-  description: z.string().trim().max(2000).optional(),
-  department: z.string().trim().max(120).optional(),
-  sprint: z.string().trim().max(80).optional(),
-  estimatedHours: z.number().int().min(1).max(500),
-  priority: z.number().int().min(1).max(4).default(2),
-  complexity: z.number().int().min(1).max(5).default(2),
-  dueDate: z.string().datetime().optional(),
-});
+export const createTaskSchema = z
+  .object({
+    projectId: z.string().trim().min(1).optional(),
+    title: z.string().trim().min(1, 'A task title is required.'),
+    description: z.string().trim().max(2000).optional(),
+    department: z.string().trim().max(120).optional(),
+    sprint: z.string().trim().max(80).optional(),
+    estimatedHours: z.number().int().min(1).max(500),
+    priority: z.number().int().min(1).max(4).default(2),
+    complexity: z.number().int().min(1).max(5).default(2),
+    startDate: z.string().datetime().optional(),
+    dueDate: z.string().datetime().optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.startDate && data.dueDate) {
+        return new Date(data.dueDate) >= new Date(data.startDate);
+      }
+      return true;
+    },
+    {
+      message: 'Due date cannot be before start date.',
+      path: ['dueDate'],
+    },
+  );
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 
@@ -61,6 +75,8 @@ export async function getAllocation(managerId: string) {
           priority: true,
           complexity: true,
           estimatedHours: true,
+          startDate: true,
+          dueDate: true,
           assigneeId: true,
           projectId: true,
           assignee: {
@@ -129,6 +145,8 @@ export async function getAllocation(managerId: string) {
       priorityValue: task.priority,
       complexity: task.complexity,
       sprint: task.sprint,
+      startDate: task.startDate,
+      dueDate: task.dueDate,
       priority: priorityLabel(task.priority),
       hours: `${task.estimatedHours}h`,
       department: task.department ?? task.assignee?.department ?? 'Project team',
@@ -158,6 +176,7 @@ export async function createTask(managerId: string, input: CreateTaskInput) {
       estimatedHours: input.estimatedHours,
       priority: input.priority,
       complexity: input.complexity,
+      startDate: input.startDate ? new Date(input.startDate) : null,
       dueDate: input.dueDate ? new Date(input.dueDate) : null,
     },
     select: {
@@ -169,6 +188,7 @@ export async function createTask(managerId: string, input: CreateTaskInput) {
       estimatedHours: true,
       priority: true,
       complexity: true,
+      startDate: true,
       dueDate: true,
       projectId: true,
     },

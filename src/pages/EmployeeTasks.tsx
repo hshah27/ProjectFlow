@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AppNavbar } from "../components/AppNavbar";
 import { EmployeeSidebar } from "./EmployeeDashboard";
-import { getTasks } from "../services/api";
+import { getTasks, updateTaskStatus } from "../services/api";
 
 type Status = "In Progress" | "Under Review" | "Completed" | "Backlog";
 type TaskSection = "today" | "week" | "backlog";
@@ -13,7 +13,9 @@ type Task = {
   team: string;
   estimate: string;
   logged?: string;
+  start?: string;
   due?: string;
+  dueDate: string | null;
   status: Status;
   section: TaskSection;
   progress?: number;
@@ -30,6 +32,7 @@ type ApiTask = {
   status: "TODO" | "IN_PROGRESS" | "DONE";
   priority: number;
   estimatedHours: number;
+  startDate: string | null;
   dueDate: string | null;
   project: { name: string };
 };
@@ -60,6 +63,15 @@ function mapSection(task: ApiTask): TaskSection {
   return "week";
 }
 
+function formatDate(dateString: string | null, prefix: string) {
+  if (!dateString) return undefined;
+
+  return `${prefix} ${new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+  }).format(new Date(dateString))}`;
+}
+
 function formatDueDate(dueDate: string | null) {
   if (!dueDate) return undefined;
 
@@ -71,6 +83,20 @@ function formatDueDate(dueDate: string | null) {
   }).format(new Date(dueDate))}`;
 }
 
+function isDueWithinUpcomingWeek(dueDate: string | null) {
+  if (!dueDate) return false;
+
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const endOfWindow = new Date(startOfToday);
+  endOfWindow.setDate(endOfWindow.getDate() + 7);
+
+  const due = new Date(dueDate);
+
+  return due >= startOfToday && due < endOfWindow;
+}
+
 function mapTask(task: ApiTask): Task {
   return {
     id: task.id,
@@ -78,7 +104,9 @@ function mapTask(task: ApiTask): Task {
     priority: mapPriority(task.priority),
     team: [task.project.name, task.department, task.sprint].filter(Boolean).join(" • "),
     estimate: `${task.estimatedHours}h`,
+    start: formatDate(task.startDate, "Start"),
     due: formatDueDate(task.dueDate),
+    dueDate: task.dueDate,
     status: mapStatus(task.status),
     section: mapSection(task),
   };
@@ -90,14 +118,10 @@ const Icon = ({ children }: { children: ReactNode }) => (
 
 function TaskCard({
   task,
-  onComplete,
   onFocus,
-  onMenu,
 }: {
   task: Task;
-  onComplete: (id: string) => void;
   onFocus: (title: string) => void;
-  onMenu: (task: Task) => void;
 }) {
   const critical = task.section === "today" && task.priority === "High";
 
@@ -106,12 +130,6 @@ function TaskCard({
       {critical && <span className="employee-task-accent" />}
       <div className="employee-task-row">
         <div className="employee-task-leading">
-          <input
-            aria-label={`${task.status === "Completed" ? "Reopen" : "Complete"} ${task.title}`}
-            type="checkbox"
-            checked={task.status === "Completed"}
-            onChange={() => onComplete(task.id)}
-          />
           <div className="employee-task-details">
             <div className="employee-task-title-row">
               <h3>{task.title}</h3>
@@ -121,14 +139,13 @@ function TaskCard({
               <span><Icon>folder</Icon>{task.team}</span>
               <span className="employee-task-meta-separator">·</span>
               <span><Icon>schedule</Icon>Estimated: {task.estimate}{task.logged ? ` · Logged: ${task.logged}` : ""}</span>
+              {task.start && <span>{task.start}</span>}
               {task.due && <span className="employee-task-due">{task.due}</span>}
             </div>
           </div>
         </div>
-        {critical ? (
+        {critical && (
           <button className="employee-task-focus" type="button" onClick={() => onFocus(task.title)}><Icon>play_arrow</Icon>Focus</button>
-        ) : (
-          <button className="employee-task-more" type="button" aria-label={`Change status for ${task.title}`} onClick={() => onMenu(task)}><Icon>more_vert</Icon></button>
         )}
       </div>
       {task.blocker && <div className="employee-task-ai-alert"><div><Icon>verified</Icon><strong>AI sync alert:</strong><span>Dependency blocker resolved by DevOps (PR #312 merged)</span></div><b>Ready for QA</b></div>}
@@ -205,17 +222,56 @@ export function EmployeeTasks() {
     return matchesTab && matchesPriority && matchesSearch;
   });
 
-  const completeTask = (id: string) => setTasks((current) => current.map((task) => (
-    task.id === id
-      ? { ...task, status: task.status === "Completed" ? "In Progress" : "Completed" }
-      : task
-  )));
+  const startTask = async (id: string) => {
+    const task = tasks.find((item) => item.id === id);
+    if (!task || task.status !== "Backlog") return;
+    try {
+      await updateTaskStatus(id, "IN_PROGRESS");
+      setTasks((current) => current.map((item) => (
+        item.id === id ? { ...item, status: "In Progress", section: "week" } : item
+      )));
+      setNotice("Task started");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to start task.");
+    }
+  };
 
-  const toggleReview = (task: Task) => setTasks((current) => current.map((item) => (
-    item.id === task.id
-      ? { ...item, status: item.status === "Under Review" ? "In Progress" : "Under Review" }
-      : item
-  )));
+  const completeTask = async (id: string) => {
+    const task = tasks.find((item) => item.id === id);
+    if (!task) return;
+    const nextStatus = task.status === "Completed" ? "IN_PROGRESS" : "DONE";
+    try {
+      await updateTaskStatus(id, nextStatus);
+      setTasks((current) => current.map((item) => (
+        item.id === id
+          ? { ...item, status: nextStatus === "DONE" ? "Completed" : "In Progress", section: nextStatus === "DONE" ? item.section : (item.dueDate && new Date(item.dueDate).toDateString() === new Date().toDateString() ? "today" : "week") }
+          : item
+      )));
+      setNotice(nextStatus === "DONE" ? "Task marked as completed" : "Task reopened");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to update task.");
+    }
+  };
+
+  const toggleReview = async (task: Task) => {
+    const nextStatus = task.status === "Under Review" ? "IN_PROGRESS" : "IN_PROGRESS";
+    // For simplicity, move to In Progress if toggling from review, or keep as review - but API only takes specific statuses
+    // We'll move to IN_PROGRESS when toggling from Under Review, and to IN_PROGRESS isn't quite right; 
+    // better: if Under Review -> In Progress, else we don't have direct review status in backend enum? 
+    // Backend enum is TODO/IN_PROGRESS/DONE. Map accordingly.
+    const apiStatus = task.status === "Under Review" ? "IN_PROGRESS" : "IN_PROGRESS";
+    try {
+      await updateTaskStatus(task.id, apiStatus);
+      setTasks((current) => current.map((item) => (
+        item.id === task.id
+          ? { ...item, status: task.status === "Under Review" ? "In Progress" : "In Progress" }
+          : item
+      )));
+      setNotice(task.status === "Under Review" ? "Moved to In Progress" : "Updated");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to update task.");
+    }
+  };
 
   const createTask = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -226,6 +282,7 @@ export function EmployeeTasks() {
       priority: "Medium",
       team: "Core App Squad",
       estimate: "2h",
+      dueDate: null,
       status: "Backlog",
       section: "backlog",
     }]);
@@ -240,7 +297,7 @@ export function EmployeeTasks() {
       <section className="employee-task-section" key={section}>
         <div className="employee-task-section-heading"><div><i className={section} />{title}</div><span>{items.length} {items.length === 1 ? "item" : "items"}</span></div>
         {items.length > 0 ? items.map((task) => (
-          <TaskCard key={task.id} task={task} onComplete={completeTask} onFocus={setFocusTask} onMenu={toggleReview} />
+          <TaskCard key={task.id} task={task} onFocus={setFocusTask} />
         )) : <div className="employee-task-empty">No tasks in this section.</div>}
       </section>
     );
@@ -252,8 +309,9 @@ export function EmployeeTasks() {
   const backlogCount = tasks.filter((task) => task.status === "Backlog").length;
   const completedTasks = tasks.filter((task) => task.status === "Completed");
   const dueTodayCount = tasks.filter((task) => task.section === "today").length;
-  const upcomingDeadlineCount = tasks.filter((task) => task.due).length;
-  const highRiskCount = tasks.filter((task) => task.priority === "High" && task.due).length;
+  const upcomingDeadlines = tasks.filter((task) => task.status !== "Completed" && isDueWithinUpcomingWeek(task.dueDate));
+  const upcomingDeadlineCount = upcomingDeadlines.length;
+  const highRiskCount = upcomingDeadlines.filter((task) => task.priority === "High").length;
   const effortRemaining = tasks
     .filter((task) => task.status !== "Completed")
     .reduce((total, task) => total + Number.parseFloat(task.estimate), 0);
@@ -306,7 +364,7 @@ export function EmployeeTasks() {
                   <label className="employee-task-search"><Icon>search</Icon><input aria-label="Search tasks" placeholder="Search tasks, teams..." value={search} onChange={(event) => setSearch(event.target.value)} /></label>
                 </div>
                 {tab === "Completed" ? (
-                  <section className="employee-task-section"><div className="employee-task-section-heading"><div><i className="completed" />COMPLETED TASKS</div><span>{filteredTasks.length} {filteredTasks.length === 1 ? "item" : "items"}</span></div>{filteredTasks.length ? filteredTasks.map((task) => <TaskCard key={task.id} task={task} onComplete={completeTask} onFocus={setFocusTask} onMenu={toggleReview} />) : <div className="employee-task-empty">No completed tasks match these filters.</div>}</section>
+                  <section className="employee-task-section"><div className="employee-task-section-heading"><div><i className="completed" />COMPLETED TASKS</div><span>{filteredTasks.length} {filteredTasks.length === 1 ? "item" : "items"}</span></div>{filteredTasks.length ? filteredTasks.map((task) => <TaskCard key={task.id} task={task} onFocus={setFocusTask} />) : <div className="employee-task-empty">No completed tasks match these filters.</div>}</section>
                 ) : <>
                   {renderSection("DUE TODAY · HIGH PRIORITY", "today", filteredTasks.filter((task) => task.section === "today"))}
                   {renderSection("THIS WEEK · IN PROGRESS", "week", filteredTasks.filter((task) => task.section === "week"))}

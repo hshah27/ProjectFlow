@@ -11,6 +11,7 @@ type DashboardTask = {
   title: string;
   status: "TODO" | "IN_PROGRESS" | "DONE";
   priority: number;
+  startDate: string | null;
   dueDate: string | null;
   project: { name: string };
 };
@@ -25,18 +26,20 @@ function priorityLabel(priority: number) {
   return "Low";
 }
 
-function dueLabel(dueDate: string | null) {
-  if (!dueDate) return "No due date";
+function dateLabel(dateString: string | null, prefix: "Start" | "Due") {
+  if (!dateString) return null;
 
-  const date = new Date(dueDate);
+  const date = new Date(dateString);
   const today = new Date();
   const tomorrow = new Date();
   tomorrow.setDate(today.getDate() + 1);
 
-  if (date.toDateString() === today.toDateString()) return "Due Today";
-  if (date.toDateString() === tomorrow.toDateString()) return "Tomorrow";
+  if (prefix === "Due") {
+    if (date.toDateString() === today.toDateString()) return "Due Today";
+    if (date.toDateString() === tomorrow.toDateString()) return "Tomorrow";
+  }
 
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return `${prefix} ${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 }
 
 type IconName =
@@ -273,23 +276,29 @@ function EmployeeContent() {
           <article className="panel tasks">
             <h2>My Tasks</h2>
 
-            {tasks.filter((task) => task.status !== "DONE").slice(0, 3).map((task) => (
-              <p key={task.id}>
-                <input type="checkbox" checked={false} readOnly aria-label={`Complete ${task.title}`} />
+            {tasks.filter((task) => task.status !== "DONE").slice(0, 3).map((task) => {
+              const start = dateLabel(task.startDate, "Start");
+              const due = dateLabel(task.dueDate, "Due") ?? "No due date";
+              const meta = start ? `${start} · ${due} · ${task.project.name}` : `${due} · ${task.project.name}`;
 
-                <span>
-                  {task.title}
+              return (
+                <p key={task.id}>
+                  <input type="checkbox" checked={false} readOnly aria-label={`Complete ${task.title}`} />
 
-                  <small>
-                    {dueLabel(task.dueDate)} · {task.project.name}
-                  </small>
-                </span>
+                  <span>
+                    {task.title}
 
-                <em>
-                  {priorityLabel(task.priority)}
-                </em>
-              </p>
-            ))}
+                    <small>
+                      {meta}
+                    </small>
+                  </span>
+
+                  <em>
+                    {priorityLabel(task.priority)}
+                  </em>
+                </p>
+              );
+            })}
 
             {!loading && tasks.filter((task) => task.status !== "DONE").length === 0 && (
               <p>No active tasks assigned.</p>
