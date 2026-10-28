@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { assignTask, autoAssignTasks, createTask, getAllocation, getDepartments, getEmployeeList, getProjects } from '../services/api';
 import { AppNavbar } from '../components/AppNavbar';
+import { complexityLabel } from '../utils/taskLabels';
 
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
 
@@ -110,11 +111,6 @@ function priorityFromValue(priority: number): Priority {
 	if (priority === 2) return 'High';
 	if (priority === 3) return 'Medium';
 	return 'Low';
-}
-
-function complexityLabel(complexity: number) {
-	const labels = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
-	return labels[Math.max(1, Math.min(complexity, labels.length)) - 1];
 }
 
 function priorityClass(priority: Priority) {

@@ -76,9 +76,13 @@ export async function getAllocation(managerId: string) {
           complexity: true,
           estimatedHours: true,
           startDate: true,
+          endDate: true,
           dueDate: true,
           assigneeId: true,
           projectId: true,
+          project: {
+            select: { name: true },
+          },
           assignee: {
             select: { id: true, fullName: true, role: true, teamName: true, department: true },
           },
@@ -110,9 +114,21 @@ export async function getAllocation(managerId: string) {
       capacity,
       status,
       tasks: assignedTasks.map((task) => ({
+        id: task.id,
         task: task.title,
+        description: task.description,
         hours: task.estimatedHours,
         tone: toneForTask(task.priority, task.status),
+        status: task.status,
+        priority: task.priority,
+        priorityLabel: priorityLabel(task.priority),
+        complexity: task.complexity,
+        sprint: task.sprint,
+        department: task.department ?? user.department ?? 'Project team',
+        project: task.project.name,
+        startDate: task.startDate,
+        endDate: task.endDate,
+        dueDate: task.dueDate,
       })),
     };
   });

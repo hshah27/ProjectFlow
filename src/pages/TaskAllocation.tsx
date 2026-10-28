@@ -9,10 +9,12 @@ import {
   Sparkles,
   TrendingUp,
   Users,
+  X,
   Zap,
 } from "lucide-react";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -23,10 +25,29 @@ import {
   getAllocationWebSocketUrl,
 } from "../services/api";
 import { AppNavbar } from "../components/AppNavbar";
+import { complexityLabel } from "../utils/taskLabels";
 
 type MemberStatus = "Overloaded" | "Optimal" | "Available";
 
 type TaskTone = "red" | "amber" | "green" | "blue" | "muted";
+
+type AllocationTask = {
+  id: string;
+  task: string;
+  description: string | null;
+  hours: number;
+  tone: TaskTone;
+  status: string;
+  priority: number;
+  priorityLabel: string;
+  complexity: number;
+  sprint: string | null;
+  department: string;
+  project: string;
+  startDate: string | null;
+  endDate: string | null;
+  dueDate: string | null;
+};
 
 type Member = {
   initials: string;
@@ -37,7 +58,7 @@ type Member = {
   hours: number;
   capacity: number;
   status: MemberStatus;
-  tasks: [string, number, TaskTone][];
+  tasks: AllocationTask[];
 };
 
 type QueueTask = {
@@ -69,7 +90,7 @@ type AllocationResponse = {
     hours: number;
     capacity: number;
     status: MemberStatus;
-    tasks: Array<{ task: string; hours: number; tone: TaskTone }>;
+    tasks: AllocationTask[];
   }>;
   queue: Array<{
     id: string;
@@ -103,76 +124,6 @@ type AutoAssignResponse = {
   suggestions: AutoAssignSuggestion[];
   skipped: Array<{ taskId: string; taskTitle: string; reason: string }>;
 };
-
-const members: Member[] = [
-  {
-    initials: "AR",
-    name: "Alex Rivera",
-    role: "Senior UI/UX Designer",
-    squad: "Squad Alpha",
-    hours: 47,
-    capacity: 118,
-    status: "Overloaded",
-    tasks: [
-      ["Design System Migration", 18, "red"],
-      ["Checkout Flow Redesign", 15, "amber"],
-      ["Design QA & Handoff", 14, "green"],
-    ],
-  },
-  {
-    initials: "JL",
-    name: "Jamie Lin",
-    role: "Lead Frontend Engineer",
-    squad: "Core App Squad",
-    hours: 34,
-    capacity: 85,
-    status: "Optimal",
-    tasks: [
-      ["Auth Flow V2 Refactor", 16, "green"],
-      ["GraphQL Client Integration", 12, "blue"],
-      ["PR Code Reviews", 6, "muted"],
-    ],
-  },
-  {
-    initials: "MV",
-    name: "Marcus Vance",
-    role: "Principal Backend Architect",
-    squad: "Infra Squad",
-    hours: 44,
-    capacity: 110,
-    status: "Overloaded",
-    tasks: [
-      ["PostgreSQL Index Re-architecture", 20, "red"],
-      ["K8s Cluster Upgrade & Canary", 24, "amber"],
-    ],
-  },
-  {
-    initials: "SC",
-    name: "Sophia Chen",
-    role: "Frontend Engineer",
-    squad: "Core App Squad",
-    hours: 24,
-    capacity: 60,
-    status: "Available",
-    tasks: [
-      ["UI Kit Token Synchronization", 18, "green"],
-      ["Sprint Bug Fixes", 6, "muted"],
-    ],
-  },
-  {
-    initials: "LD",
-    name: "Liam Davis",
-    role: "Senior QA & Automation",
-    squad: "Quality Squad",
-    hours: 32,
-    capacity: 80,
-    status: "Optimal",
-    tasks: [
-      ["Playwright E2E Test Suite", 20, "blue"],
-      ["Release 2.4 Smoke Testing", 12, "amber"],
-    ],
-  },
-];
 
 const demoQueue = [
   {
@@ -220,6 +171,39 @@ function getStatusClass(status: MemberStatus) {
 
 function getTaskToneClass(tone: TaskTone) {
   return `task-dot-${tone}`;
+}
+
+const taskStatusLabels: Record<string, string> = {
+  TODO: "To do",
+  IN_PROGRESS: "In progress",
+  DONE: "Done",
+};
+
+function getTaskStatusLabel(status: string) {
+  return taskStatusLabels[status] ?? status.replace(/_/g, " ");
+}
+
+function getTaskStatusClass(status: string) {
+  return `pf-task-detail-status-${status.toLowerCase().replace(/_/g, "-")}`;
+}
+
+function getPriorityLabel(task: AllocationTask) {
+  if (task.priorityLabel) return task.priorityLabel;
+  if (task.priority <= 1) return "Urgent";
+  if (task.priority === 2) return "High Priority";
+  if (task.priority === 3) return "Medium Priority";
+  return "Low Priority";
+}
+
+function formatTaskDate(value: string | null | undefined) {
+  if (!value) return "Not set";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not set";
+  return date.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function Sidebar() {
@@ -524,7 +508,26 @@ function Filters({
 }
 
 function MemberCard({ member }: { member: Member }) {
+  const [selectedTask, setSelectedTask] = useState<AllocationTask | null>(null);
+
   const isOverloaded = member.status === "Overloaded";
+
+  useEffect(() => {
+    if (!selectedTask) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedTask(null);
+    };
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedTask]);
 
   const availableHours = Math.max(40 - member.hours, 0);
 
@@ -623,23 +626,156 @@ function MemberCard({ member }: { member: Member }) {
           Assigned Tasks:
         </span>
 
-        {member.tasks.map(([task, hours, tone]) => (
-          <span
+        {member.tasks.map((task) => (
+          <button
+            type="button"
             className="pf-allocation-task-pill pf-allocation-animated-task-pill"
-            key={task}
+            key={task.id}
+            onClick={() => setSelectedTask(task)}
+            aria-haspopup="dialog"
+            title={`View details for ${task.task}`}
           >
             <span
               className={`pf-allocation-task-dot ${getTaskToneClass(
-                tone,
+                task.tone,
               )}`}
             />
 
-            <span>{task}</span>
+            <span>{task.task}</span>
 
-            <small>{hours}h</small>
-          </span>
+            <small>{task.hours}h</small>
+          </button>
         ))}
       </div>
+
+      {selectedTask &&
+        createPortal(
+          <div
+            className="pf-task-detail-backdrop"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setSelectedTask(null);
+              }
+            }}
+          >
+            <section
+              className="pf-task-detail-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`task-detail-${selectedTask.id}`}
+            >
+              <div className="pf-task-detail-heading">
+                <div className="pf-task-detail-title">
+                  <span
+                    className={`pf-allocation-task-dot ${getTaskToneClass(
+                      selectedTask.tone,
+                    )}`}
+                  />
+
+                  <div>
+                    <p>{selectedTask.project}</p>
+
+                    <h2 id={`task-detail-${selectedTask.id}`}>
+                      {selectedTask.task}
+                    </h2>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  aria-label="Close task details"
+                  onClick={() => setSelectedTask(null)}
+                  autoFocus
+                >
+                  <X />
+                </button>
+              </div>
+
+              <div className="pf-task-detail-badges">
+                <span
+                  className={`pf-task-detail-badge ${getTaskStatusClass(
+                    selectedTask.status,
+                  )}`}
+                >
+                  {getTaskStatusLabel(selectedTask.status)}
+                </span>
+
+                <span className="pf-task-detail-badge pf-task-detail-priority">
+                  {getPriorityLabel(selectedTask)}
+                </span>
+
+                <span className="pf-task-detail-badge pf-task-detail-hours">
+                  {selectedTask.hours}h estimated
+                </span>
+              </div>
+
+              <dl className="pf-task-detail-meta">
+                <div>
+                  <dt>Complexity</dt>
+                  <dd>{complexityLabel(selectedTask.complexity)} complexity</dd>
+                </div>
+
+                <div>
+                  <dt>Sprint</dt>
+                  <dd>{selectedTask.sprint || "Not set"}</dd>
+                </div>
+
+                <div>
+                  <dt>Department</dt>
+                  <dd>{selectedTask.department}</dd>
+                </div>
+
+                <div>
+                  <dt>Project</dt>
+                  <dd>{selectedTask.project}</dd>
+                </div>
+
+                <div>
+                  <dt>Start date</dt>
+                  <dd>{formatTaskDate(selectedTask.startDate)}</dd>
+                </div>
+
+                <div>
+                  <dt>Due date</dt>
+                  <dd>{formatTaskDate(selectedTask.dueDate)}</dd>
+                </div>
+              </dl>
+
+              <div className="pf-task-detail-description">
+                <h3>Description</h3>
+
+                <p>
+                  {selectedTask.description ||
+                    "No description has been added for this task yet."}
+                </p>
+              </div>
+
+              <div className="pf-task-detail-footer">
+                <div className="pf-task-detail-assignee">
+                  <span
+                    className={`pf-allocation-member-avatar ${avatarClass}`}
+                  >
+                    {member.initials}
+                  </span>
+
+                  <div>
+                    <small>Assigned to</small>
+                    <strong>{member.name}</strong>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="pf-task-detail-close"
+                  onClick={() => setSelectedTask(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </section>
+          </div>,
+          document.body,
+        )}
     </article>
   );
 }
@@ -1010,11 +1146,7 @@ export function MTaskAllocation() {
           hours: member.hours,
           capacity: member.capacity,
           status: member.status,
-          tasks: member.tasks.map((task) => [
-            task.task,
-            task.hours,
-            task.tone,
-          ]),
+          tasks: member.tasks,
         })),
         queue: data.queue,
       });
