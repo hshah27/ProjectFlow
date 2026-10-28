@@ -5,7 +5,6 @@ import {
   CircleAlert,
   Database,
   LayoutDashboard,
-  LogOut,
   Plus,
   Rocket,
   ShieldCheck,
@@ -147,15 +146,6 @@ export function Sidebar() {
         >
           <Plus size={17} strokeWidth={2.2} />
           <span>New Project</span>
-        </button>
-
-        <button
-          type="button"
-          className="new-project-sidebar-logout"
-          onClick={() => navigate("/manager/login")}
-        >
-          <LogOut size={18} strokeWidth={1.8} />
-          <span>Logout</span>
         </button>
       </div>
     </aside>

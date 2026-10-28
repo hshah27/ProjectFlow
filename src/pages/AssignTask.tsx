@@ -6,7 +6,6 @@ import {
 	TrendingUp,
 	Users,
 	Zap,
-	LogOut,
 } from 'lucide-react';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -230,17 +229,6 @@ function ManagerSidebar() {
 				>
 					<Plus size={17} />
 					<span>New Project</span>
-				</button>
-
-				<button
-					type="button"
-					className="assign-manager-logout"
-					onClick={() =>
-						navigate('/manager/login')
-					}
-				>
-					<LogOut size={17} />
-					<span>Logout</span>
 				</button>
 
 			</div>

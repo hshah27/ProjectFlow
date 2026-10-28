@@ -13,7 +13,6 @@ import {
   Download,
   FileText,
   LayoutDashboard,
-  LogOut,
   Menu,
   Plus,
   RefreshCw,
@@ -154,15 +153,6 @@ function Sidebar() {
         >
           <Plus size={20} />
           <span>New Project</span>
-        </button>
-
-        <button
-          type="button"
-          className="manager-logout-button manager-animated-sidebar-button"
-          onClick={() => navigate("/manager/login")}
-        >
-          <LogOut size={18} />
-          <span>Logout</span>
         </button>
       </div>
     </aside>

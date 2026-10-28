@@ -2,7 +2,6 @@ import {
 	CircleHelp,
 	FolderKanban,
 	LayoutDashboard,
-	LogOut,
 	Plus,
 	TrendingUp,
 	Users,
@@ -199,15 +198,6 @@ function Sidebar({ role }: { role: Role }) {
 					</button>
 				)}
 
-				<button
-					type="button"
-					onClick={() =>
-						nav(`/${role}/login`)
-					}
-				>
-					<LogOut />
-					Logout
-				</button>
 			</div>
 		</aside>
 	);

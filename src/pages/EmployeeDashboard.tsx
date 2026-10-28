@@ -169,15 +169,6 @@ export function EmployeeSidebar({ active = "overview" }: { active?: "overview" |
           <Icon name="help" />
           Help Center
         </button>
-
-        <button
-          type="button"
-          className="pf-burnout-logout"
-          onClick={() => navigate("/employee/login")}
-        >
-          <Icon name="logout" />
-          Logout
-        </button>
       </div>
     </aside>
   );

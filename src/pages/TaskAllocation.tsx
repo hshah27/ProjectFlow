@@ -4,7 +4,6 @@ import {
   Download,
   HeartPulse,
   LayoutDashboard,
-  LogOut,
   Plus,
   Sparkles,
   TrendingUp,
@@ -308,15 +307,6 @@ function Sidebar() {
         >
           <Plus />
           <span>New Project</span>
-        </button>
-
-        <button
-          type="button"
-          className="pf-allocation-logout"
-          onClick={() => navigate("/manager/login")}
-        >
-          <LogOut />
-          <span>Logout</span>
         </button>
       </div>
     </aside>
