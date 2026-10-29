@@ -236,15 +236,6 @@ export function ProfilePage() {
               + New Project
             </button>
           )}
-
-          <button
-            type="button"
-            className="profile-logout"
-            onClick={handleLogout}
-          >
-            <LogOut size={15} />
-            Logout
-          </button>
         </div>
       </aside>
 
@@ -404,6 +395,26 @@ export function ProfilePage() {
               )}
             </section>
           )}
+
+          <section className="profile-account">
+            <div className="profile-account-text">
+              <h3>Account</h3>
+
+              <p>
+                Sign out of your ProjectFlow account on
+                this device.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              className="profile-logout"
+              onClick={handleLogout}
+            >
+              <LogOut size={16} />
+              Logout
+            </button>
+          </section>
         </div>
       </main>
     </div>

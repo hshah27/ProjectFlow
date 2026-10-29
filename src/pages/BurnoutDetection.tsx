@@ -518,17 +518,6 @@ function Sidebar() {
           <Icon name="plus" />
           New Project
         </button>
-
-        <button
-          type="button"
-          className="pf-burnout-logout"
-          onClick={() =>
-            navigate("/manager/login")
-          }
-        >
-          <Icon name="logout" />
-          Logout
-        </button>
       </div>
     </aside>
   );

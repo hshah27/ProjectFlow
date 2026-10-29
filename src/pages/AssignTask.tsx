@@ -6,7 +6,6 @@ import {
 	TrendingUp,
 	Users,
 	Zap,
-	LogOut,
 } from 'lucide-react';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -14,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { assignTask, autoAssignTasks, createTask, getAllocation, getDepartments, getEmployeeList, getProjects } from '../services/api';
 import { AppNavbar } from '../components/AppNavbar';
+import { complexityLabel } from '../utils/taskLabels';
 
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
 
@@ -25,6 +25,7 @@ type BacklogTask = {
 	department: string;
 	priority: Priority;
 	complexity: number;
+	dueDate: string | null;
 };
 
 type EmployeeStatus =
@@ -56,6 +57,8 @@ type AllocationResponse = {
 		priority: string;
 		department: string;
 		sprint: string | null;
+		startDate: string | null;
+		dueDate: string | null;
 		options: Array<{ id: string; name: string }>;
 	}>;
 	members: Array<{
@@ -109,13 +112,17 @@ function priorityFromValue(priority: number): Priority {
 	return 'Low';
 }
 
-function complexityLabel(complexity: number) {
-	const labels = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
-	return labels[Math.max(1, Math.min(complexity, labels.length)) - 1];
-}
-
 function priorityClass(priority: Priority) {
 	return priority.toLowerCase();
+}
+
+function formatDueDate(dueDate: string | null) {
+	if (!dueDate) return null;
+
+	return new Intl.DateTimeFormat(undefined, {
+		month: 'short',
+		day: 'numeric',
+	}).format(new Date(dueDate));
 }
 
 function statusClass(status: EmployeeStatus) {
@@ -224,17 +231,6 @@ function ManagerSidebar() {
 					<span>New Project</span>
 				</button>
 
-				<button
-					type="button"
-					className="assign-manager-logout"
-					onClick={() =>
-						navigate('/manager/login')
-					}
-				>
-					<LogOut size={17} />
-					<span>Logout</span>
-				</button>
-
 			</div>
 		</aside>
 	);
@@ -273,6 +269,8 @@ export function MAssignTask() {
 		estimatedHours: '0',
 		priority: '2',
 		complexity: '2',
+		startDate: '',
+		dueDate: '',
 	});
 
 	const backlogTasks: BacklogTask[] = (allocation?.queue ?? []).map((task) => ({
@@ -283,6 +281,7 @@ export function MAssignTask() {
 		department: task.department,
 		priority: priorityFromValue(task.priorityValue),
 		complexity: task.complexity,
+		dueDate: task.dueDate,
 	}));
 
 	const employees: Employee[] = employeeDirectory.map((employee) => {
@@ -429,16 +428,35 @@ export function MAssignTask() {
 
 	const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
+
+		if (createForm.startDate && createForm.dueDate) {
+			const start = new Date(createForm.startDate);
+			const due = new Date(createForm.dueDate);
+			if (due < start) {
+				setErrorMessage('Due date cannot be before start date.');
+				return;
+			}
+		}
+
 		try {
 			setSubmitting(true);
 			setErrorMessage('');
-			const createdTask = await createTask<CreatedTaskResponse>({
-					...createForm,
-					estimatedHours: Number(createForm.estimatedHours),
-					priority: Number(createForm.priority),
-					complexity: Number(createForm.complexity),
-			});
-			setCreateForm((current) => ({ ...current, title: '', description: '' }));
+			const payload: any = {
+				...createForm,
+				estimatedHours: Number(createForm.estimatedHours),
+				priority: Number(createForm.priority),
+				complexity: Number(createForm.complexity),
+			};
+			if (createForm.startDate) {
+				payload.startDate = new Date(createForm.startDate).toISOString();
+			}
+			if (createForm.dueDate) {
+				payload.dueDate = new Date(createForm.dueDate).toISOString();
+			}
+			delete payload.startDateInput;
+			delete payload.dueDateInput;
+			const createdTask = await createTask<CreatedTaskResponse>(payload);
+			setCreateForm((current) => ({ ...current, title: '', description: '', startDate: '', dueDate: '' }));
 			setSuccessMessage('Task created and added to the task list.');
 			await loadAllocation();
 			setSelectedTaskId(createdTask.id);
@@ -533,7 +551,7 @@ export function MAssignTask() {
 									</select>
 								</label>
 								<label className="assign-create-field compact-field">
-									<span>Estimate (hours)</span>
+									<span>Estd (hours)</span>
 									<input type="number" min="1" max="500" required aria-label="Estimated hours" value={createForm.estimatedHours} onChange={(event) => setCreateForm({ ...createForm, estimatedHours: event.target.value })} />
 								</label>
 								<label className="assign-create-field compact-field">
@@ -558,6 +576,40 @@ export function MAssignTask() {
 								<label className="assign-create-field compact-field">
 									<span>Sprint</span>
 									<input placeholder="e.g. Sprint 28" value={createForm.sprint} onChange={(event) => setCreateForm({ ...createForm, sprint: event.target.value })} />
+								</label>
+								<label className="assign-create-field compact-field">
+									<span>Start Date</span>
+									<input
+										type="date"
+										value={createForm.startDate}
+										onChange={(event) => {
+											const value = event.target.value;
+											setCreateForm((current) => {
+												const next = { ...current, startDate: value };
+												if (current.dueDate && value && current.dueDate <= value) {
+													const d = new Date(value);
+													d.setDate(d.getDate() + 1);
+													next.dueDate = d.toISOString().slice(0, 10);
+												}
+												return next;
+											});
+										}}
+									/>
+								</label>
+								<label className="assign-create-field compact-field">
+									<span>Due Date</span>
+									<input
+										type="date"
+										value={createForm.dueDate}
+										min={createForm.startDate ? (() => { const d = new Date(createForm.startDate); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); })() : undefined}
+										aria-invalid={Boolean(createForm.startDate && createForm.dueDate && createForm.dueDate <= createForm.startDate)}
+										onChange={(event) => {
+											const value = event.target.value;
+											if (!value || !createForm.startDate || value > createForm.startDate) {
+												setCreateForm((current) => ({ ...current, dueDate: value }));
+											}
+										}}
+									/>
 								</label>
 							</div>
 							<label className="assign-create-description">
@@ -650,6 +702,18 @@ export function MAssignTask() {
 
 														<span className="assign-department-badge">
 															{task.department}
+														</span>
+
+														<span
+															className={`assign-due-badge${
+																task.dueDate
+																	? ''
+																	: ' assign-due-empty'
+															}`}
+														>
+															{task.dueDate
+																? `Due ${formatDueDate(task.dueDate)}`
+																: 'No due date'}
 														</span>
 
 																<span className="assign-task-id">

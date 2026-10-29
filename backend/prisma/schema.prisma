@@ -104,6 +104,8 @@ model Task {
   priority    Int              @default(2)
   complexity  Int              @default(2)
   estimatedHours Int            @default(1)
+  startDate   DateTime?
+  endDate     DateTime?
   dueDate     DateTime?
   projectId   String
   assigneeId  String?

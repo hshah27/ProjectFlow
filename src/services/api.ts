@@ -144,6 +144,13 @@ export function getTasks<T>() {
   return apiRequest<T>('/tasks');
 }
 
+export function updateTaskStatus<T>(taskId: string, status: 'TODO' | 'IN_PROGRESS' | 'DONE') {
+  return apiRequest<T>(`/tasks/${taskId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+}
+
 export function getProjects<T>() {
   return apiRequest<T>('/getprojectlist');
 }
