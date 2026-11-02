@@ -144,6 +144,30 @@ export function getTasks<T>() {
   return apiRequest<T>('/tasks');
 }
 
+export type NotificationItem = {
+  id: string;
+  type: string;
+  message: string;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export function getNotifications<T = { notifications: NotificationItem[] }>() {
+  return apiRequest<T>('/notifications');
+}
+
+export function getTaskWebSocketUrl() {
+  const apiUrl = new URL(API_URL);
+  apiUrl.protocol = apiUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+  apiUrl.pathname = '/ws/tasks';
+  apiUrl.search = '';
+
+  const token = getAuthToken();
+  if (token) apiUrl.searchParams.set('token', token);
+
+  return apiUrl.toString();
+}
+
 export function updateTaskStatus<T>(taskId: string, status: 'TODO' | 'IN_PROGRESS' | 'DONE') {
   return apiRequest<T>(`/tasks/${taskId}/status`, {
     method: 'PATCH',

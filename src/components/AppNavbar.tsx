@@ -1,7 +1,8 @@
 import { Bell, Settings } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { getStoredUser } from '../services/api';
+import { getNotifications, getStoredUser, type NotificationItem } from '../services/api';
 
 type NavbarTab = 'dashboard' | 'projects' | 'team' | 'reports';
 type NavbarRole = 'employee' | 'manager';
@@ -13,6 +14,8 @@ type AppNavbarProps = {
 
 export function AppNavbar({ active, role }: AppNavbarProps) {
   const navigate = useNavigate();
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const user = getStoredUser<{ fullName?: string; role?: string }>();
   const userName = user?.fullName?.trim() || 'User';
   const resolvedRole = role ?? (
@@ -22,10 +25,18 @@ export function AppNavbar({ active, role }: AppNavbarProps) {
     ? '/employee-dashboard'
     : '/manager-dashboard';
 
+  useEffect(() => {
+    void getNotifications()
+      .then((response) => setNotifications(response.notifications))
+      .catch((error: unknown) => {
+        console.error('Unable to load notifications.', error);
+      });
+  }, []);
+
   const routes: Record<NavbarTab, string> = {
     dashboard: dashboardPath,
     projects: resolvedRole === 'employee' ? '/employee/project-timeline' : '/manager/projects',
-    team: resolvedRole === 'employee' ? '/employee-dashboard' : '/manager/task-allocation',
+    team: resolvedRole === 'employee' ? '/employee-dashboard' : '/manager/team-workload',
     reports: dashboardPath,
   };
 
@@ -55,14 +66,26 @@ export function AppNavbar({ active, role }: AppNavbarProps) {
       </div>
 
       <div className="pf-allocation-header-right">
-        <button
-          type="button"
-          className="pf-allocation-icon-button"
-          aria-label="Notifications"
-        >
+        <div className="pf-allocation-notification-wrap">
+          <button
+            type="button"
+            className="pf-allocation-icon-button"
+            aria-label="Notifications"
+            aria-expanded={notificationsOpen}
+            onClick={() => setNotificationsOpen((open) => !open)}
+          >
           <Bell />
-          <span className="pf-allocation-notification-dot" />
-        </button>
+            {notifications.some((notification) => !notification.readAt) && <span className="pf-allocation-notification-dot" />}
+          </button>
+          {notificationsOpen && (
+            <div className="pf-allocation-notification-popover" role="status">
+              <strong>Notifications</strong>
+              {notifications.length ? notifications.map((notification) => (
+                <p key={notification.id}>{notification.message}</p>
+              )) : <p>No notifications.</p>}
+            </div>
+          )}
+        </div>
 
         <button
           type="button"

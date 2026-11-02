@@ -200,7 +200,7 @@ function ManagerSidebar() {
 					type="button"
 					className="assign-manager-nav-item active"
 					onClick={() =>
-						navigate('/manager/task-allocation')
+						navigate('/manager/team-workload')
 					}
 				>
 					<Users size={18} />
@@ -379,7 +379,7 @@ export function MAssignTask() {
 	);
 
 	const handleCancel = () => {
-		navigate('/manager/task-allocation');
+		navigate('/manager/team-workload');
 	};
 
 	const handleConfirmAssignment = async () => {
@@ -391,7 +391,7 @@ export function MAssignTask() {
 			setSubmitting(true);
 			setErrorMessage('');
 			await assignTask(selectedTask.id, selectedEmployee.id);
-			navigate('/manager/task-allocation');
+			navigate('/manager/team-workload');
 		} catch (requestError) {
 			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to assign task.');
 		} finally {
@@ -586,10 +586,8 @@ export function MAssignTask() {
 											const value = event.target.value;
 											setCreateForm((current) => {
 												const next = { ...current, startDate: value };
-												if (current.dueDate && value && current.dueDate <= value) {
-													const d = new Date(value);
-													d.setDate(d.getDate() + 1);
-													next.dueDate = d.toISOString().slice(0, 10);
+												if (current.dueDate && value && current.dueDate < value) {
+													next.dueDate = value;
 												}
 												return next;
 											});
@@ -601,11 +599,11 @@ export function MAssignTask() {
 									<input
 										type="date"
 										value={createForm.dueDate}
-										min={createForm.startDate ? (() => { const d = new Date(createForm.startDate); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); })() : undefined}
-										aria-invalid={Boolean(createForm.startDate && createForm.dueDate && createForm.dueDate <= createForm.startDate)}
+										min={createForm.startDate || undefined}
+										aria-invalid={Boolean(createForm.startDate && createForm.dueDate && createForm.dueDate < createForm.startDate)}
 										onChange={(event) => {
 											const value = event.target.value;
-											if (!value || !createForm.startDate || value > createForm.startDate) {
+											if (!value || !createForm.startDate || value >= createForm.startDate) {
 												setCreateForm((current) => ({ ...current, dueDate: value }));
 											}
 										}}

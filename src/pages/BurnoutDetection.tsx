@@ -490,7 +490,7 @@ function Sidebar() {
             type="button"
             className="pf-burnout-nav-item"
             onClick={() =>
-              navigate("/manager/task-allocation")
+              navigate("/manager/team-workload")
             }
           >
             <Icon name="users" />

@@ -8125,14 +8125,6 @@ a {
   letter-spacing: -0.2px;
 }
 
-.manager-brand-subtitle {
-  margin-top: 5px;
-  color: #8090a7;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-}
-
 .manager-sidebar-nav {
   padding: 23px 11px;
   display: flex;
@@ -8193,19 +8185,6 @@ a {
   transform: scale(1.08);
 }
 
-.manager-burnout-dot {
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  border-radius: 50%;
-  background: #ef4444;
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.12);
-}
-
-.manager-burnout-dot-animated {
-  animation: manager-red-pulse 2s ease-in-out infinite;
-}
-
 .manager-sidebar-bottom {
   margin-top: auto;
   padding: 16px 15px 23px;
@@ -8245,30 +8224,6 @@ a {
 
 .manager-new-project-button:active {
   transform: translateY(0) scale(0.98);
-}
-
-.manager-logout-button {
-  width: 100%;
-  margin-top: 13px;
-  padding: 8px 13px;
-  border: 0;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #8e9db3;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
-  transition:
-    color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.manager-logout-button:hover {
-  color: #f8fafc;
-  transform: translateX(3px);
 }
 
 /* ===================================================
@@ -8558,11 +8513,6 @@ a {
   background: #0c192c;
   color: #a9bad0;
   cursor: pointer;
-}
-
-.manager-date-button,
-.manager-export-button,
-.manager-refresh-button {
   transition:
     border-color 0.2s ease,
     background 0.2s ease,
@@ -8826,11 +8776,7 @@ a {
   align-items: stretch;
 }
 
-.manager-grid-primary {
-  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 0.9fr);
-  margin-bottom: 18px;
-}
-
+.manager-grid-primary,
 .manager-grid-secondary {
   grid-template-columns: minmax(0, 1.85fr) minmax(300px, 0.9fr);
   margin-bottom: 18px;
@@ -10005,6 +9951,10 @@ a {
     flex-wrap: wrap;
   }
 }
+
+/* ===================================================
+   EMPLOYEE DASHBOARD
+   =================================================== */
 
 .manager-employee-overview {
   border-color: rgba(0, 208, 132, 0.35);
@@ -11246,6 +11196,8 @@ a {
 }
 
 .pf-allocation-header {
+  position: relative;
+  z-index: 100;
   height: 63px;
   min-height: 63px;
   border-bottom: 1px solid #182235;
@@ -11367,6 +11319,36 @@ a {
   border-radius: 50%;
   background: #ff5961;
   animation: allocationNotificationPulse 1.8s ease-in-out infinite;
+}
+.pf-allocation-notification-wrap {
+  position: relative;
+}
+.pf-allocation-notification-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 30;
+  width: min(320px, calc(100vw - 32px));
+  padding: 13px;
+  border: 1px solid #2a405d;
+  border-radius: 8px;
+  background: #0d1b2d;
+  box-shadow: 0 16px 36px #0008;
+}
+.pf-allocation-notification-popover strong {
+  display: block;
+  margin-bottom: 9px;
+  color: #eef4fa;
+  font-size: 12px;
+}
+.pf-allocation-notification-popover p {
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: 9px 0;
+  border-top: 1px solid #1e3047;
+  color: #b7c5d5;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .pf-allocation-header-divider {
@@ -15160,6 +15142,9 @@ a {
 .employee-task-section-heading > div > i.week {
   background: #5799f3;
 }
+.employee-task-section-heading > div > i.inProgress {
+  background: #45dda4;
+}
 .employee-task-section-heading > div > i.backlog {
   background: #96a2b5;
 }
@@ -15194,6 +15179,52 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.employee-task-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.employee-task-options {
+  position: relative;
+}
+.employee-task-options-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 130px;
+  padding: 4px;
+  border: 1px solid #2b3d56;
+  border-radius: 6px;
+  background: #101d2d;
+  box-shadow: 0 12px 28px #0007;
+}
+.employee-task-options-menu button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #d3deeb;
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.employee-task-options-menu button:hover:not(:disabled) {
+  background: #1a2c43;
+}
+.employee-task-options-menu button:disabled {
+  color: #64748a;
+  cursor: not-allowed;
+}
+.employee-task-options-menu .material-symbols-outlined {
+  font-size: 15px;
 }
 .employee-task-leading {
   display: flex;
@@ -15595,6 +15626,108 @@ a {
   border-radius: var(--task-radius);
   background: var(--task-panel);
   box-shadow: 0 20px 70px #0008;
+}
+.employee-task-confirmation {
+  width: min(100%, 520px);
+  padding: 20px;
+  border: 1px solid #29405d;
+  border-radius: 12px;
+  background: #0b192b;
+  box-shadow: 0 24px 70px #000b;
+}
+.employee-task-confirmation-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.employee-task-confirmation-title {
+  min-width: 0;
+}
+.employee-task-confirmation-eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  color: #48d8a4;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.employee-task-confirmation h2 {
+  overflow: hidden;
+  margin: 0;
+  color: #edf3f8;
+  font-size: 20px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.employee-task-confirmation-close {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #aeb8c555;
+  border-radius: 8px;
+  background: transparent;
+  color: #c9d2dd;
+  cursor: pointer;
+}
+.employee-task-confirmation-close:hover {
+  border-color: #48d8a4;
+  color: #48d8a4;
+}
+.employee-task-confirmation-close .material-symbols-outlined {
+  font-size: 19px;
+}
+.employee-task-confirmation-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 15px;
+}
+.employee-task-confirmation-badges > span {
+  min-height: 22px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  border: 1px solid #2c4565;
+  border-radius: 12px;
+  color: #91b9e8;
+  background: #122541;
+  font-size: 9px;
+  font-weight: 700;
+}
+.employee-task-confirmation-status {
+  gap: 5px;
+  color: #aebaca !important;
+  background: #152234 !important;
+}
+.employee-task-confirmation-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9ba8b9;
+}
+.employee-task-confirmation-badges .employee-task-priority {
+  min-height: 22px;
+  border-radius: 12px;
+  font-size: 9px;
+}
+.employee-task-confirmation-estimate {
+  color: #77b5f5 !important;
+}
+.employee-task-confirmation p {
+  margin: 22px 0 18px;
+  padding-top: 17px;
+  border-top: 1px solid #1d3047;
+  color: #c8d3e0;
+  font-size: 12px;
+}
+.employee-task-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .employee-task-modal-heading {
   display: flex;

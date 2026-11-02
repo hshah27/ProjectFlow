@@ -77,6 +77,8 @@ export async function getAllocation(managerId: string) {
           estimatedHours: true,
           startDate: true,
           endDate: true,
+          startedAt: true,
+          completedAt: true,
           dueDate: true,
           assigneeId: true,
           projectId: true,
@@ -128,6 +130,8 @@ export async function getAllocation(managerId: string) {
         project: task.project.name,
         startDate: task.startDate,
         endDate: task.endDate,
+        startedAt: task.startedAt,
+        completedAt: task.completedAt,
         dueDate: task.dueDate,
       })),
     };

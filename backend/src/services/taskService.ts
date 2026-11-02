@@ -34,6 +34,8 @@ export async function getTasks(userId: string, role: string) {
       priority: true,
       estimatedHours: true,
       startDate: true,
+      startedAt: true,
+      completedAt: true,
       dueDate: true,
       projectId: true,
       project: { select: { id: true, name: true } },
@@ -58,20 +60,43 @@ export async function updateTaskStatus(userId: string, role: string, taskId: str
                 { assignments: { some: { userId } } },
               ],
             },
-    select: { id: true },
+    select: { id: true, startedAt: true },
   });
 
   if (!task) {
     throw new AppError(404, 'Task not found.', 'TASK_NOT_FOUND');
   }
 
-  return prisma.task.update({
-    where: { id: taskId },
-    data: { status },
-    select: {
-      id: true,
-      status: true,
-      updatedAt: true,
-    },
+  const now = new Date();
+  const timingData =
+    status === TaskStatus.IN_PROGRESS
+      ? { startedAt: task.startedAt ?? now, completedAt: null }
+      : status === TaskStatus.DONE
+        ? { completedAt: now }
+        : { startedAt: null, completedAt: null };
+
+  const updatedTask = await prisma.$transaction(async (transaction) => {
+    const updated = await transaction.task.update({
+      where: { id: taskId },
+      data: { status, ...timingData },
+      select: {
+        id: true,
+        status: true,
+        startedAt: true,
+        completedAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (role === 'EMPLOYEE') {
+      await transaction.taskAssignment.updateMany({
+        where: { taskId, userId },
+        data: { status, ...timingData },
+      });
+    }
+
+    return updated;
   });
+
+  return updatedTask;
 }

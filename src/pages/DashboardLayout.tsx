@@ -46,7 +46,7 @@ function Sidebar({ role }: { role: Role }) {
 					break;
 
 				case 'Team Workload':
-					nav('/manager/task-allocation');
+					nav('/manager/team-workload');
 					break;
 
 				case 'Burnout Detection':
@@ -102,9 +102,9 @@ function Sidebar({ role }: { role: Role }) {
 				label === 'Team Workload' &&
 				(
 					location.pathname ===
-						'/manager/task-allocation' ||
+						'/manager/team-workload' ||
 					location.pathname ===
-						'/manager/task-allocation/assign'
+						'/manager/team-workload/assigntask'
 				)
 			) {
 				return true;

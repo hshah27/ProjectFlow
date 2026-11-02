@@ -106,6 +106,8 @@ model Task {
   estimatedHours Int            @default(1)
   startDate   DateTime?
   endDate     DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
   dueDate     DateTime?
   projectId   String
   assigneeId  String?
@@ -126,6 +128,8 @@ model TaskAssignment {
   status     TaskStatus @default(TODO)
   outcome    String?
   assignedAt DateTime   @default(now())
+  startedAt  DateTime?
+  completedAt DateTime?
   task       Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
