@@ -10004,6 +10004,108 @@ a {
     gap: 10px;
     flex-wrap: wrap;
   }
+}
+
+.manager-employee-overview {
+  border-color: rgba(0, 208, 132, 0.35);
+  background: rgba(0, 208, 132, 0.08);
+  color: #00d995;
+}
+
+.manager-employee-overview span {
+  background: #00d084;
+}
+
+.manager-employee-tasks-link {
+  text-decoration: none;
+}
+
+.employee-dashboard-notice {
+  margin: 0 0 16px;
+  color: #9cb1ce;
+  font-size: 13px;
+}
+
+.employee-dashboard-error {
+  color: #f87171;
+}
+
+.employee-progress-list {
+  padding: 25px 22px 18px;
+}
+
+.employee-progress-row {
+  margin-bottom: 27px;
+}
+
+.employee-progress-label {
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #cbd8e8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.employee-progress-label strong {
+  color: #edf4fc;
+  font-size: 12px;
+}
+
+.employee-progress-label small {
+  color: #8296ae;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.employee-progress-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #17273c;
+}
+
+.employee-progress-fill {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  transform-origin: left;
+  animation: progressReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.employee-progress-green {
+  background: linear-gradient(90deg, #00bd7b, #00e09a);
+}
+
+.employee-progress-cyan {
+  background: linear-gradient(90deg, #269adf, #43bdf4);
+}
+
+.employee-progress-blue {
+  background: linear-gradient(90deg, #326ff0, #5992ff);
+}
+
+.employee-progress-list .manager-health-summary {
+  margin: 12px 0 0;
+}
+
+.employee-task-summary {
+  min-width: 0;
+}
+
+.employee-dashboard-empty {
+  margin: 0;
+  padding: 22px 8px;
+  color: #8296ae;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 590px) {
+  .employee-progress-list {
+    padding: 20px 15px 15px;
+  }
 
   .manager-deadline-list {
     padding-left: 15px;
