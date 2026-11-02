@@ -200,7 +200,7 @@ function ManagerSidebar() {
 					type="button"
 					className="assign-manager-nav-item active"
 					onClick={() =>
-						navigate('/manager/task-allocation')
+						navigate('/manager/team-workload')
 					}
 				>
 					<Users size={18} />
@@ -379,7 +379,7 @@ export function MAssignTask() {
 	);
 
 	const handleCancel = () => {
-		navigate('/manager/task-allocation');
+		navigate('/manager/team-workload');
 	};
 
 	const handleConfirmAssignment = async () => {
@@ -391,7 +391,7 @@ export function MAssignTask() {
 			setSubmitting(true);
 			setErrorMessage('');
 			await assignTask(selectedTask.id, selectedEmployee.id);
-			navigate('/manager/task-allocation');
+			navigate('/manager/team-workload');
 		} catch (requestError) {
 			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to assign task.');
 		} finally {

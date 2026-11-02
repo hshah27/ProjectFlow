@@ -1127,7 +1127,7 @@ export function MTaskAllocation() {
                 type="button"
                 className="pf-allocation-heading-action pf-allocation-heading-action-primary"
                 onClick={() =>
-                  navigate("/manager/task-allocation/assign")
+                  navigate("/manager/team-workload/assigntask")
                 }
               >
                 <Plus />

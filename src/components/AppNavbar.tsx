@@ -36,7 +36,7 @@ export function AppNavbar({ active, role }: AppNavbarProps) {
   const routes: Record<NavbarTab, string> = {
     dashboard: dashboardPath,
     projects: resolvedRole === 'employee' ? '/employee/project-timeline' : '/manager/projects',
-    team: resolvedRole === 'employee' ? '/employee-dashboard' : '/manager/task-allocation',
+    team: resolvedRole === 'employee' ? '/employee-dashboard' : '/manager/team-workload',
     reports: dashboardPath,
   };
 

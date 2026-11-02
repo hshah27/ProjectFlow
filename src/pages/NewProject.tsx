@@ -66,7 +66,7 @@ type NavigationItem = {
 const SIDEBAR_ITEMS: NavigationItem[] = [
   { label: "Overview", path: "/manager-dashboard", Icon: LayoutDashboard },
   { label: "Project Timeline", path: "/manager-dashboard", Icon: TrendingUp },
-  { label: "Team Workload", path: "/manager/task-allocation", Icon: Users },
+  { label: "Team Workload", path: "/manager/team-workload", Icon: Users },
   { label: "Burnout Detection", path: "/manager/burnout-detection", Icon: Zap },
 ];
 
