@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AppNavbar } from "../components/AppNavbar";
 import { EmployeeSidebar } from "./EmployeeDashboard";
-import { getTasks, updateTaskStatus } from "../services/api";
+import { getTaskWebSocketUrl, getTasks, updateTaskStatus } from "../services/api";
 
 type Status = "In Progress" | "Under Review" | "Completed" | "Backlog";
-type TaskSection = "today" | "week" | "backlog";
+type TaskSection = "today" | "week" | "inProgress" | "backlog";
 type Priority = "High" | "Medium" | "Low";
 type Task = {
   id: string;
@@ -14,6 +14,8 @@ type Task = {
   estimate: string;
   logged?: string;
   start?: string;
+  startedAt: string | null;
+  completedAt: string | null;
   due?: string;
   dueDate: string | null;
   status: Status;
@@ -33,6 +35,8 @@ type ApiTask = {
   priority: number;
   estimatedHours: number;
   startDate: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
   dueDate: string | null;
   project: { name: string };
 };
@@ -54,11 +58,13 @@ function mapStatus(status: ApiTask["status"]): Status {
 }
 
 function mapSection(task: ApiTask): TaskSection {
-  if (task.status === "TODO") return "backlog";
-
   if (task.dueDate && new Date(task.dueDate).toDateString() === new Date().toDateString()) {
     return "today";
   }
+
+  if (task.status === "IN_PROGRESS") return "inProgress";
+  if (isDueWithinUpcomingWeek(task.dueDate)) return "week";
+  if (task.status === "TODO") return "backlog";
 
   return "week";
 }
@@ -66,10 +72,11 @@ function mapSection(task: ApiTask): TaskSection {
 function formatDate(dateString: string | null, prefix: string) {
   if (!dateString) return undefined;
 
-  return `${prefix} ${new Intl.DateTimeFormat(undefined, {
+  const formatted = new Intl.DateTimeFormat(undefined, {
     month: "short",
     day: "numeric",
-  }).format(new Date(dateString))}`;
+  }).format(new Date(dateString));
+  return prefix ? `${prefix} ${formatted}` : formatted;
 }
 
 function formatDueDate(dueDate: string | null) {
@@ -81,6 +88,16 @@ function formatDueDate(dueDate: string | null) {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(dueDate))}`;
+}
+
+function formatActualDuration(startedAt: string | null, completedAt: string | null) {
+  if (!startedAt) return undefined;
+  const end = completedAt ? new Date(completedAt) : new Date();
+  const start = new Date(startedAt);
+  const minutes = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000));
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return hours ? `${hours}h ${remainingMinutes}m` : `${remainingMinutes}m`;
 }
 
 function isDueWithinUpcomingWeek(dueDate: string | null) {
@@ -104,7 +121,10 @@ function mapTask(task: ApiTask): Task {
     priority: mapPriority(task.priority),
     team: [task.project.name, task.department, task.sprint].filter(Boolean).join(" • "),
     estimate: `${task.estimatedHours}h`,
+    logged: formatActualDuration(task.startedAt, task.completedAt),
     start: formatDate(task.startDate, "Start"),
+    startedAt: task.startedAt,
+    completedAt: task.completedAt,
     due: formatDueDate(task.dueDate),
     dueDate: task.dueDate,
     status: mapStatus(task.status),
@@ -118,12 +138,15 @@ const Icon = ({ children }: { children: ReactNode }) => (
 
 function TaskCard({
   task,
-  onFocus,
+  onStartTask,
+  onCompleteTask,
 }: {
   task: Task;
-  onFocus: (title: string) => void;
+  onStartTask: (task: Task) => void;
+  onCompleteTask: (task: Task) => void;
 }) {
   const critical = task.section === "today" && task.priority === "High";
+  const [optionsOpen, setOptionsOpen] = useState(false);
 
   return (
     <article className={`employee-task-card${critical ? " is-critical" : ""}`}>
@@ -140,41 +163,37 @@ function TaskCard({
               <span className="employee-task-meta-separator">·</span>
               <span><Icon>schedule</Icon>Estimated: {task.estimate}{task.logged ? ` · Logged: ${task.logged}` : ""}</span>
               {task.start && <span>{task.start}</span>}
+              {task.startedAt && <span>Started {formatDate(task.startedAt, "")}</span>}
+              {task.completedAt && <span>Completed {formatDate(task.completedAt, "")}</span>}
               {task.due && <span className="employee-task-due">{task.due}</span>}
             </div>
           </div>
         </div>
-        {critical && (
-          <button className="employee-task-focus" type="button" onClick={() => onFocus(task.title)}><Icon>play_arrow</Icon>Focus</button>
-        )}
+        <div className="employee-task-actions">
+          {(task.status === "Backlog" || task.status === "In Progress") && (
+            <div className="employee-task-options">
+              <button className="employee-task-more" type="button" aria-label={`Options for ${task.title}`} aria-expanded={optionsOpen} onClick={() => setOptionsOpen((open) => !open)}>
+                <Icon>more_vert</Icon>
+              </button>
+              {optionsOpen && (
+                <div className="employee-task-options-menu" role="menu">
+                  <button type="button" role="menuitem" onClick={() => {
+                    setOptionsOpen(false);
+                    if (task.status === "Backlog") onStartTask(task);
+                    else onCompleteTask(task);
+                  }}>
+                    <Icon>{task.status === "Backlog" ? "play_arrow" : "check_circle"}</Icon>
+                    {task.status === "Backlog" ? "Start task" : "Task done"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       {task.blocker && <div className="employee-task-ai-alert"><div><Icon>verified</Icon><strong>AI sync alert:</strong><span>Dependency blocker resolved by DevOps (PR #312 merged)</span></div><b>Ready for QA</b></div>}
       {task.progress !== undefined && <div className="employee-task-progress"><div><span>Progress</span><b>{task.progress}%</b></div><div className="employee-task-progress-track"><i style={{ width: `${task.progress}%` }} /></div></div>}
     </article>
-  );
-}
-
-function FocusTimer({ focusTask, onLog }: { focusTask: string; onLog: (timer: string) => void }) {
-  const [paused, setPaused] = useState(false);
-  const [seconds, setSeconds] = useState(5430);
-
-  useEffect(() => {
-    if (paused) return;
-    const timerId = window.setInterval(() => setSeconds((current) => current + 1), 1000);
-    return () => window.clearInterval(timerId);
-  }, [paused]);
-
-  const timer = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]
-    .map((value) => String(value).padStart(2, "0"))
-    .join(":");
-
-  return (
-    <section className="employee-task-widget">
-      <div className="employee-widget-heading"><span><i />Focus timer</span><small>{paused ? "Paused" : "Active"}</small></div>
-      <div className="employee-timer-box"><p>Currently tracking</p><b>{focusTask}</b><strong>{timer}</strong></div>
-      <div className="employee-timer-actions"><button className="employee-task-button secondary" type="button" onClick={() => setPaused((value) => !value)}><Icon>{paused ? "play_arrow" : "pause"}</Icon>{paused ? "Resume" : "Pause"}</button><button className="employee-task-button primary" type="button" onClick={() => onLog(timer)}><Icon>check_circle</Icon>Log time</button></div>
-      <div className="employee-daily-target"><div><span>Daily target</span><b>5.5h / 8.0h (68%)</b></div><div className="employee-kpi-track"><i className="blue-fill" style={{ width: "68%" }} /></div></div>
-    </section>
   );
 }
 
@@ -184,16 +203,18 @@ export function EmployeeTasks() {
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("All");
   const [search, setSearch] = useState("");
-  const [completedOpen, setCompletedOpen] = useState(true);
-  const [focusTask, setFocusTask] = useState("Update API Endpoint logic");
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const [priorityFilter, setPriorityFilter] = useState<Priority | "All">("All");
   const [notice, setNotice] = useState("");
+  const [taskToStart, setTaskToStart] = useState<Task | null>(null);
+  const [taskToComplete, setTaskToComplete] = useState<Task | null>(null);
 
   useEffect(() => {
     let active = true;
+    let socket: WebSocket | undefined;
+    let reconnectTimer: number | undefined;
 
     const loadTasks = async () => {
       try {
@@ -212,7 +233,27 @@ export function EmployeeTasks() {
 
     return () => {
       active = false;
+      if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      socket?.close();
     };
+
+    function connect() {
+      if (!active) return;
+      socket = new WebSocket(getTaskWebSocketUrl());
+      socket.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data as string) as { type?: string };
+          if (message.type === "tasks.updated") void loadTasks();
+        } catch {
+          // Ignore malformed socket messages and keep the connection alive.
+        }
+      };
+      socket.onclose = () => {
+        if (active) reconnectTimer = window.setTimeout(connect, 3000);
+      };
+    }
+
+    connect();
   }, []);
 
   const filteredTasks = tasks.filter((task) => {
@@ -228,7 +269,7 @@ export function EmployeeTasks() {
     try {
       await updateTaskStatus(id, "IN_PROGRESS");
       setTasks((current) => current.map((item) => (
-        item.id === id ? { ...item, status: "In Progress", section: "week" } : item
+        item.id === id ? { ...item, status: "In Progress", section: "inProgress" } : item
       )));
       setNotice("Task started");
     } catch (requestError) {
@@ -282,6 +323,8 @@ export function EmployeeTasks() {
       priority: "Medium",
       team: "Core App Squad",
       estimate: "2h",
+      startedAt: null,
+      completedAt: null,
       dueDate: null,
       status: "Backlog",
       section: "backlog",
@@ -297,7 +340,7 @@ export function EmployeeTasks() {
       <section className="employee-task-section" key={section}>
         <div className="employee-task-section-heading"><div><i className={section} />{title}</div><span>{items.length} {items.length === 1 ? "item" : "items"}</span></div>
         {items.length > 0 ? items.map((task) => (
-          <TaskCard key={task.id} task={task} onFocus={setFocusTask} />
+          <TaskCard key={task.id} task={task} onStartTask={setTaskToStart} onCompleteTask={setTaskToComplete} />
         )) : <div className="employee-task-empty">No tasks in this section.</div>}
       </section>
     );
@@ -307,7 +350,6 @@ export function EmployeeTasks() {
   const completedCount = tasks.filter((task) => task.status === "Completed").length;
   const reviewCount = tasks.filter((task) => task.status === "Under Review").length;
   const backlogCount = tasks.filter((task) => task.status === "Backlog").length;
-  const completedTasks = tasks.filter((task) => task.status === "Completed");
   const dueTodayCount = tasks.filter((task) => task.section === "today").length;
   const upcomingDeadlines = tasks.filter((task) => task.status !== "Completed" && isDueWithinUpcomingWeek(task.dueDate));
   const upcomingDeadlineCount = upcomingDeadlines.length;
@@ -364,16 +406,17 @@ export function EmployeeTasks() {
                   <label className="employee-task-search"><Icon>search</Icon><input aria-label="Search tasks" placeholder="Search tasks, teams..." value={search} onChange={(event) => setSearch(event.target.value)} /></label>
                 </div>
                 {tab === "Completed" ? (
-                  <section className="employee-task-section"><div className="employee-task-section-heading"><div><i className="completed" />COMPLETED TASKS</div><span>{filteredTasks.length} {filteredTasks.length === 1 ? "item" : "items"}</span></div>{filteredTasks.length ? filteredTasks.map((task) => <TaskCard key={task.id} task={task} onFocus={setFocusTask} />) : <div className="employee-task-empty">No completed tasks match these filters.</div>}</section>
+                  <section className="employee-task-section"><div className="employee-task-section-heading"><div><i className="completed" />COMPLETED TASKS</div><span>{filteredTasks.length} {filteredTasks.length === 1 ? "item" : "items"}</span></div>{filteredTasks.length ? filteredTasks.map((task) => <TaskCard key={task.id} task={task} onStartTask={setTaskToStart} onCompleteTask={setTaskToComplete} />) : <div className="employee-task-empty">No completed tasks match these filters.</div>}</section>
+                ) : tab === "Backlog" ? (
+                  renderSection("BACKLOG", "backlog", filteredTasks)
+                ) : tab === "In Progress" ? (
+                  renderSection("IN PROGRESS", "inProgress", filteredTasks.filter((task) => task.section === "inProgress"))
                 ) : <>
                   {renderSection("DUE TODAY · HIGH PRIORITY", "today", filteredTasks.filter((task) => task.section === "today"))}
-                  {renderSection("THIS WEEK · IN PROGRESS", "week", filteredTasks.filter((task) => task.section === "week"))}
+                  {renderSection("THIS WEEK", "week", filteredTasks.filter((task) => task.section === "week"))}
+                  {renderSection("IN PROGRESS", "inProgress", filteredTasks.filter((task) => task.section === "inProgress"))}
                   {filteredTasks.some((task) => task.section === "backlog") && renderSection("BACKLOG", "backlog", filteredTasks.filter((task) => task.section === "backlog"))}
                 </>}
-                <section className="employee-completed-panel">
-                  <button className="employee-completed-toggle" type="button" aria-expanded={completedOpen} onClick={() => setCompletedOpen((open) => !open)}><span><Icon>check_circle</Icon><b>Completed recently</b><small>{completedCount}</small></span><Icon>{completedOpen ? "expand_less" : "expand_more"}</Icon></button>
-                  {completedOpen && <div className="employee-completed-list">{completedTasks.slice(0, 3).map((task) => <div className="employee-completed-item" key={task.id}><span><Icon>done</Icon><s>{task.title}</s></span><time>Completed</time></div>)}</div>}
-                </section>
               </div>
 
             </section>
@@ -388,6 +431,52 @@ export function EmployeeTasks() {
           <p>New tasks are added to your backlog with medium priority.</p>
           <div className="employee-task-modal-actions"><button className="employee-task-button secondary" type="button" onClick={() => setCreateOpen(false)}>Cancel</button><button className="employee-task-button primary" type="submit"><Icon>add</Icon>Create task</button></div>
         </form>
+      </div>}
+      {taskToStart && <div className="employee-task-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTaskToStart(null); }}>
+        <div className="employee-task-confirmation" role="dialog" aria-modal="true" aria-labelledby="start-task-title">
+          <div className="employee-task-confirmation-heading">
+            <div className="employee-task-confirmation-title">
+              <span className="employee-task-confirmation-eyebrow">TASK ACTION</span>
+              <h2 id="start-task-title">{taskToStart.title}</h2>
+            </div>
+            <button className="employee-task-confirmation-close" type="button" onClick={() => setTaskToStart(null)} aria-label="Close">
+              <Icon>close</Icon>
+            </button>
+          </div>
+          <div className="employee-task-confirmation-badges">
+            <span className="employee-task-confirmation-status"><i />Backlog</span>
+            <span className={`employee-task-priority ${taskToStart.priority.toLowerCase()}`}>{taskToStart.priority} Priority</span>
+            <span className="employee-task-confirmation-estimate">{taskToStart.estimate} estimated</span>
+          </div>
+          <p>Start this task now?</p>
+          <div className="employee-task-confirmation-actions">
+            <button className="employee-task-button secondary" type="button" onClick={() => setTaskToStart(null)}>No</button>
+            <button className="employee-task-button primary" type="button" onClick={() => { void startTask(taskToStart.id); setTaskToStart(null); }}>Yes, start task</button>
+          </div>
+        </div>
+      </div>}
+      {taskToComplete && <div className="employee-task-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTaskToComplete(null); }}>
+        <div className="employee-task-confirmation" role="dialog" aria-modal="true" aria-labelledby="complete-task-title">
+          <div className="employee-task-confirmation-heading">
+            <div className="employee-task-confirmation-title">
+              <span className="employee-task-confirmation-eyebrow">TASK ACTION</span>
+              <h2 id="complete-task-title">{taskToComplete.title}</h2>
+            </div>
+            <button className="employee-task-confirmation-close" type="button" onClick={() => setTaskToComplete(null)} aria-label="Close">
+              <Icon>close</Icon>
+            </button>
+          </div>
+          <div className="employee-task-confirmation-badges">
+            <span className="employee-task-confirmation-status"><i />In Progress</span>
+            <span className={`employee-task-priority ${taskToComplete.priority.toLowerCase()}`}>{taskToComplete.priority} Priority</span>
+            <span className="employee-task-confirmation-estimate">{taskToComplete.estimate} estimated</span>
+          </div>
+          <p>Is the task successfully done?</p>
+          <div className="employee-task-confirmation-actions">
+            <button className="employee-task-button secondary" type="button" onClick={() => setTaskToComplete(null)}>No</button>
+            <button className="employee-task-button primary" type="button" onClick={() => { void completeTask(taskToComplete.id); setTaskToComplete(null); }}>Yes, mark completed</button>
+          </div>
+        </div>
       </div>}
     </div>
   );

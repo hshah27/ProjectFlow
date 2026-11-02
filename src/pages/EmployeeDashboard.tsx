@@ -10,7 +10,6 @@ import {
   HelpCircle,
   LayoutDashboard,
   ListTodo,
-  LogOut,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -61,14 +60,9 @@ type IconName =
   | "tasks"
   | "timeline"
   | "users"
-  | "help"
-  | "logout";
+  | "help";
 
-function Icon({
-  name,
-}: {
-  name: IconName;
-}) {
+function Icon({ name }: { name: IconName }) {
   const commonProps = {
     size: 17,
     strokeWidth: 1.9,
@@ -78,58 +72,39 @@ function Icon({
   switch (name) {
     case "dashboard":
       return <LayoutDashboard {...commonProps} />;
-
     case "tasks":
       return <CheckSquare {...commonProps} />;
-
     case "timeline":
       return <TrendingUp {...commonProps} />;
-
     case "users":
       return <Users {...commonProps} />;
-
     case "help":
       return <HelpCircle {...commonProps} />;
-
-    case "logout":
-      return <LogOut {...commonProps} />;
-
     default:
       return null;
   }
 }
 
-export function EmployeeSidebar({ active = "overview" }: { active?: "overview" | "tasks" | "timeline" }) {
+export function EmployeeSidebar({
+  active = "overview",
+}: {
+  active?: "overview" | "tasks" | "timeline";
+}) {
   const navigate = useNavigate();
 
   return (
     <aside className="pf-burnout-sidebar">
       <div className="pf-burnout-sidebar-top">
-        {/* ProjectFlow Brand */}
         <div className="pf-burnout-brand">
           <div className="pf-burnout-brand-mark">
-            <svg
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2L2 7v10l10 5 10-5V7L12 2zm0 2.8L19.5 8 12 11.2 4.5 8 12 4.8zM4 9.6l7 3.7v7.5l-7-3.5V9.6zm9 11.2v-7.5l7-3.7v7.7l-7 3.5z" />
             </svg>
           </div>
-
-          <div>
-            <span className="pf-burnout-brand-title">
-              ProjectFlow
-            </span>
-
-          </div>
+          <span className="pf-burnout-brand-title">ProjectFlow</span>
         </div>
 
-        {/* Sidebar Navigation */}
-        <nav
-          className="pf-burnout-nav"
-          aria-label="Employee Sidebar"
-        >
+        <nav className="pf-burnout-nav" aria-label="Employee Sidebar">
           <button
             type="button"
             className={`pf-burnout-nav-item${active === "overview" ? " pf-burnout-nav-item-active" : ""}`}
@@ -139,7 +114,6 @@ export function EmployeeSidebar({ active = "overview" }: { active?: "overview" |
             <Icon name="dashboard" />
             Overview
           </button>
-
           <button
             type="button"
             className={`pf-burnout-nav-item${active === "tasks" ? " pf-burnout-nav-item-active" : ""}`}
@@ -149,7 +123,6 @@ export function EmployeeSidebar({ active = "overview" }: { active?: "overview" |
             <Icon name="tasks" />
             My Tasks
           </button>
-
           <button
             type="button"
             className={`pf-burnout-nav-item${active === "timeline" ? " pf-burnout-nav-item-active" : ""}`}
@@ -159,7 +132,6 @@ export function EmployeeSidebar({ active = "overview" }: { active?: "overview" |
             <Icon name="timeline" />
             Project Timeline
           </button>
-
           <button
             type="button"
             className="pf-burnout-nav-item"
@@ -171,15 +143,8 @@ export function EmployeeSidebar({ active = "overview" }: { active?: "overview" |
         </nav>
       </div>
 
-      {/* Sidebar Bottom */}
       <div className="pf-burnout-sidebar-bottom">
-        <button
-          type="button"
-          className="pf-burnout-new-project"
-          onClick={() => {
-            // Employee help center placeholder
-          }}
-        >
+        <button type="button" className="pf-burnout-new-project">
           <Icon name="help" />
           Help Center
         </button>

@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { AppError } from '../errors.js';
 import { notifyAllocationChanged } from '../realtime/allocationSocket.js';
 import { assignTask, assignmentSchema, createTask, createTaskSchema, getAllocation } from '../services/allocationService.js';
+import { notifyTasksChanged } from '../realtime/taskSocket.js';
 
 function managerId(request: Request) {
   if (!request.user || !['MANAGER', 'ADMIN'].includes(request.user.role)) {
@@ -25,6 +26,7 @@ export async function assignTaskController(request: Request, response: Response)
   const currentManagerId = managerId(request);
   const result = await assignTask(currentManagerId, taskId, parsed.data.userId);
   notifyAllocationChanged(currentManagerId);
+  notifyTasksChanged(parsed.data.userId);
   response.json(result);
 }
 

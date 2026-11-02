@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 
 import { AppError } from '../errors.js';
 import { getTasks, updateTaskStatus, updateTaskStatusSchema } from '../services/taskService.js';
+import { notifyTasksChanged } from '../realtime/taskSocket.js';
 
 export async function tasksController(request: Request, response: Response) {
   if (!request.user) {
@@ -27,5 +28,6 @@ export async function updateTaskStatusController(request: Request, response: Res
   }
 
   const result = await updateTaskStatus(request.user.id, request.user.role, taskId, parsed.data.status);
+  notifyTasksChanged(request.user.id);
   response.json(result);
 }

@@ -343,7 +343,7 @@ export function ProfilePage() {
 
                   <span className="profile-detail-text">
                     <small>
-                      Department / Project ID
+                      Department
                     </small>
 
                     <b>
