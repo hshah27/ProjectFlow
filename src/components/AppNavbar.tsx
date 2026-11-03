@@ -26,11 +26,25 @@ export function AppNavbar({ active, role }: AppNavbarProps) {
     : '/manager-dashboard';
 
   useEffect(() => {
-    void getNotifications()
-      .then((response) => setNotifications(response.notifications))
-      .catch((error: unknown) => {
-        console.error('Unable to load notifications.', error);
-      });
+    let active = true;
+
+    const loadNotifications = () => {
+      void getNotifications()
+        .then((response) => {
+          if (active) setNotifications(response.notifications);
+        })
+        .catch((error: unknown) => {
+          console.error('Unable to load notifications.', error);
+        });
+    };
+
+    loadNotifications();
+    const refreshTimer = window.setInterval(loadNotifications, 10000);
+
+    return () => {
+      active = false;
+      window.clearInterval(refreshTimer);
+    };
   }, []);
 
   const routes: Record<NavbarTab, string> = {
@@ -81,7 +95,14 @@ export function AppNavbar({ active, role }: AppNavbarProps) {
             <div className="pf-allocation-notification-popover" role="status">
               <strong>Notifications</strong>
               {notifications.length ? notifications.map((notification) => (
-                <p key={notification.id}>{notification.message}</p>
+                <div key={notification.id} className="pf-allocation-notification-item">
+                  <p>{notification.message}</p>
+                  {notification.type.startsWith("TASK_MARKED_FOR_REVIEW:") && (
+                    <button type="button" onClick={() => { setNotificationsOpen(false); navigate("/manager/review-tasks"); }}>
+                      Review task
+                    </button>
+                  )}
+                </div>
               )) : <p>No notifications.</p>}
             </div>
           )}

@@ -12,6 +12,7 @@ import { NewProject } from './pages/NewProject';
 import { Projects } from './pages/ProjectList';
 import { ProjectTimeline } from './pages/ProjectTimeline';
 import { EmployeeTasks } from './pages/EmployeeTasks';
+import { ReviewTasks } from './pages/ReviewTasks';
 
 export default function App() {
 	return (
@@ -96,6 +97,10 @@ export default function App() {
 			<Route
 				path="/manager/team-workload"
 				element={<MTaskAllocation />}
+			/>
+			<Route
+				path="/manager/review-tasks"
+				element={<ReviewTasks />}
 			/>
 
 			<Route
