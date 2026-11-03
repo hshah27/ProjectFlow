@@ -151,6 +151,7 @@ function getTaskToneClass(tone: TaskTone) {
 const taskStatusLabels: Record<string, string> = {
   TODO: "To do",
   IN_PROGRESS: "In progress",
+  UNDER_REVIEW: "Under review",
   DONE: "Done",
 };
 

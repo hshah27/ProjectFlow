@@ -144,6 +144,46 @@ export function getTasks<T>() {
   return apiRequest<T>('/tasks');
 }
 
+export function getReviewTasks<T>() {
+  return apiRequest<T>('/tasks/review');
+}
+
+export function updateReviewTask<T>(taskId: string, payload: { title: string; description: string; userId: string }) {
+  return apiRequest<T>(`/tasks/${taskId}/review`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export type BurnoutAnalytics = {
+  highBurnoutMembers: number;
+  averageWeeklyOvertime: number;
+  teamWellBeingScore: number;
+  sustainedHighLoadMembers: number;
+  overdueCompletedTasks: number;
+  overloadedTaskMembers: number;
+  monitoredMembers: number;
+  riskStatusCounts: {
+    high: number;
+    elevated: number;
+    healthy: number;
+  };
+};
+
+export function getBurnoutAnalytics(filters: {
+  department?: string;
+  riskStatus?: string;
+} = {}) {
+  const query = new URLSearchParams();
+  if (filters.department) query.set('department', filters.department);
+  if (filters.riskStatus) query.set('riskStatus', filters.riskStatus);
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+
+  return apiRequest<{ analytics: BurnoutAnalytics }>(
+    `/burnout/analytics${suffix}`
+  );
+}
+
 export type NotificationItem = {
   id: string;
   type: string;
@@ -168,10 +208,14 @@ export function getTaskWebSocketUrl() {
   return apiUrl.toString();
 }
 
-export function updateTaskStatus<T>(taskId: string, status: 'TODO' | 'IN_PROGRESS' | 'DONE') {
+export function updateTaskStatus<T>(
+  taskId: string,
+  status: 'TODO' | 'IN_PROGRESS' | 'UNDER_REVIEW' | 'DONE',
+  comment?: string
+) {
   return apiRequest<T>(`/tasks/${taskId}/status`, {
     method: 'PATCH',
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, ...(comment !== undefined ? { comment } : {}) }),
   });
 }
 

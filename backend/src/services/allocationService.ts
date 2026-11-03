@@ -102,7 +102,8 @@ export async function getAllocation(managerId: string) {
 
   const members = Array.from(userMap.values()).map((user) => {
     const assignedTasks = tasks.filter((task) => task.assigneeId === user.id);
-    const hours = assignedTasks.reduce((total, task) => total + task.estimatedHours, 0);
+    const activeTasks = assignedTasks.filter((task) => task.status !== TaskStatus.DONE);
+    const hours = activeTasks.reduce((total, task) => total + task.estimatedHours, 0);
     const capacity = Math.round((hours / 40) * 100);
     const status = capacity > 100 ? 'Overloaded' : capacity >= 75 ? 'Optimal' : 'Available';
 
@@ -144,7 +145,9 @@ export async function getAllocation(managerId: string) {
     project.tasks.forEach((task) => memberOptions.set(task.id, options));
   });
 
-  const allocatedHours = tasks.filter((task) => task.assigneeId).reduce((total, task) => total + task.estimatedHours, 0);
+  const allocatedHours = tasks
+    .filter((task) => task.assigneeId && task.status !== TaskStatus.DONE)
+    .reduce((total, task) => total + task.estimatedHours, 0);
   const capacityHours = Math.max(userMap.size * 40, 0);
   const completedTasks = tasks.filter((task) => task.status === TaskStatus.DONE).length;
 
@@ -218,18 +221,28 @@ export async function createTask(managerId: string, input: CreateTaskInput) {
 export async function assignTask(managerId: string, taskId: string, userId: string) {
   const task = await prisma.task.findFirst({
     where: { id: taskId, project: { managerId } },
-    select: { id: true },
+    select: { id: true, title: true },
   });
   if (!task) throw new AppError(404, 'Task not found in a project you manage.', 'TASK_NOT_FOUND');
 
-  await prisma.$transaction([
-    prisma.task.update({ where: { id: taskId }, data: { assigneeId: userId } }),
-    prisma.taskAssignment.upsert({
+  await prisma.$transaction(async (transaction) => {
+    await transaction.task.update({
+      where: { id: taskId },
+      data: { assigneeId: userId },
+    });
+    await transaction.taskAssignment.upsert({
       where: { taskId_userId: { taskId, userId } },
       update: { assignedAt: new Date() },
       create: { taskId, userId },
-    }),
-  ]);
+    });
+    await transaction.notification.create({
+      data: {
+        userId,
+        type: `TASK_ASSIGNED:${taskId}`,
+        message: `${task.title} has been assigned to you.`,
+      },
+    });
+  });
 
   return { taskId, userId };
 }
