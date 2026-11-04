@@ -10,6 +10,7 @@ import { employeeRoutes } from './routes/employeeRoutes.js';
 import { createProjectRoutes, projectRoutes } from './routes/projectRoutes.js';
 import { taskRoutes } from './routes/taskRoutes.js';
 import { notificationRoutes } from './routes/notificationRoutes.js';
+import { monitoringRoutes } from './routes/monitoringRoutes.js';
 import { burnoutRoutes } from './routes/burnoutRoutes.js';
 
 export const app = express();
@@ -29,6 +30,7 @@ app.use('/api/getprojectlist', projectRoutes);
 app.use('/api/createproject', createProjectRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/monitoring', monitoringRoutes);
 app.use('/api/burnout', burnoutRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
