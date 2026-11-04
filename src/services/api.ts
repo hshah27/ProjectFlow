@@ -148,7 +148,12 @@ export function getReviewTasks<T>() {
   return apiRequest<T>('/tasks/review');
 }
 
-export function updateReviewTask<T>(taskId: string, payload: { title: string; description: string; userId: string }) {
+export function updateReviewTask<T>(taskId: string, payload: {
+  title: string;
+  description: string;
+  reviewComment: string;
+  userId: string;
+}) {
   return apiRequest<T>(`/tasks/${taskId}/review`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
@@ -170,6 +175,31 @@ export type BurnoutAnalytics = {
   };
 };
 
+export type BurnoutMember = {
+  id: string;
+    initials: string;
+    name: string;
+    role: string;
+    squad: string;
+    risk: string;
+    riskLevel: 'critical' | 'high' | 'elevated' | 'healthy';
+    message: string;
+    metrics: {
+      title: string;
+      value: string;
+      detail: string;
+      valueClass: string;
+      progressClass?: string;
+    }[];
+    action1: string;
+    action2: string;
+    action1Icon?: 'calendar' | 'users' | 'eye';
+    action1Type: 'red' | 'blue' | 'dark' | 'green-dark';
+    healthy?: boolean;
+    monitored?: boolean;
+    monitoringStatus?: 'MONITORING' | 'ELEVATED' | 'HIGH' | 'CRITICAL';
+};
+
 export function getBurnoutAnalytics(filters: {
   department?: string;
   riskStatus?: string;
@@ -182,6 +212,49 @@ export function getBurnoutAnalytics(filters: {
   return apiRequest<{ analytics: BurnoutAnalytics }>(
     `/burnout/analytics${suffix}`
   );
+}
+
+export function getBurnoutMembers(filters: {
+  department?: string;
+  riskStatus?: string;
+} = {}) {
+  const query = new URLSearchParams();
+  if (filters.department) query.set('department', filters.department);
+  if (filters.riskStatus) query.set('riskStatus', filters.riskStatus);
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+
+  return apiRequest<{ members: BurnoutMember[]; monitoredMembers: number }>(
+    `/burnout/members${suffix}`,
+  );
+}
+
+export type LoadMonitoringResponse = {
+  monitored: boolean;
+  status: 'MONITORING' | 'ELEVATED' | 'HIGH' | 'CRITICAL';
+  startedAt?: string;
+  workload?: {
+    capacity: number;
+    estimatedHours: number;
+    activeTaskCount: number;
+    overdueTaskCount: number;
+    status: 'MONITORING' | 'ELEVATED' | 'HIGH' | 'CRITICAL';
+  };
+};
+
+export function startLoadMonitoring(employeeId: string) {
+  return apiRequest<LoadMonitoringResponse>(`/monitoring/${employeeId}`, {
+    method: 'POST',
+  });
+}
+
+export function stopLoadMonitoring(employeeId: string) {
+  return apiRequest<LoadMonitoringResponse>(`/monitoring/${employeeId}`, {
+    method: 'DELETE',
+  });
+}
+
+export function getLoadMonitoring(employeeId: string) {
+  return apiRequest<LoadMonitoringResponse>(`/monitoring/${employeeId}`);
 }
 
 export type NotificationItem = {
@@ -210,7 +283,7 @@ export function getTaskWebSocketUrl() {
 
 export function updateTaskStatus<T>(
   taskId: string,
-  status: 'TODO' | 'IN_PROGRESS' | 'UNDER_REVIEW' | 'DONE',
+  status: 'TODO' | 'IN_PROGRESS' | 'PAUSED' | 'UNDER_REVIEW' | 'DONE',
   comment?: string
 ) {
   return apiRequest<T>(`/tasks/${taskId}/status`, {

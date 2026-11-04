@@ -98,7 +98,11 @@ export function AppNavbar({ active, role }: AppNavbarProps) {
                 <div key={notification.id} className="pf-allocation-notification-item">
                   <p>{notification.message}</p>
                   {notification.type.startsWith("TASK_MARKED_FOR_REVIEW:") && (
-                    <button type="button" onClick={() => { setNotificationsOpen(false); navigate("/manager/review-tasks"); }}>
+                    <button
+                      type="button"
+                      className="pf-allocation-notification-action"
+                      onClick={() => { setNotificationsOpen(false); navigate("/manager/review-tasks"); }}
+                    >
                       Review task
                     </button>
                   )}

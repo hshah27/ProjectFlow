@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { AppError } from '../errors.js';
 import { prisma } from '../prisma.js';
+import { evaluateMonitoringForEmployee } from './monitoringService.js';
 
 export const updateTaskStatusSchema = z.object({
   status: z.nativeEnum(TaskStatus),
@@ -12,6 +13,7 @@ export const updateTaskStatusSchema = z.object({
 export const reviewTaskSchema = z.object({
   title: z.string().trim().min(1, 'A task title is required.').max(200),
   description: z.string().trim().max(2000).optional(),
+  reviewComment: z.string().trim().max(2000).optional(),
   userId: z.string().trim().min(1, 'A team member is required.'),
 });
 
@@ -23,6 +25,7 @@ export async function getReviewTasks(managerId: string) {
       id: true,
       title: true,
       description: true,
+      reviewComment: true,
       priority: true,
       estimatedHours: true,
       dueDate: true,
@@ -61,6 +64,7 @@ export async function updateReviewTask(managerId: string, taskId: string, input:
       data: {
         title: input.title,
         description: input.description || null,
+        reviewComment: input.reviewComment || null,
         assigneeId: input.userId,
         status: TaskStatus.TODO,
         startedAt: null,
@@ -101,8 +105,10 @@ export async function getTasks(userId: string, role: string) {
       sprint: true,
       status: true,
       priority: true,
+      complexity: true,
       estimatedHours: true,
       startDate: true,
+      endDate: true,
       startedAt: true,
       completedAt: true,
       dueDate: true,
@@ -163,7 +169,7 @@ export async function updateTaskStatus(userId: string, role: string, taskId: str
 
   const now = new Date();
   const timingData =
-    status === TaskStatus.IN_PROGRESS
+    status === TaskStatus.IN_PROGRESS || String(status) === 'PAUSED'
       ? { startedAt: task.startedAt ?? now, completedAt: null }
       : status === TaskStatus.DONE
         ? { completedAt: now }
@@ -175,6 +181,7 @@ export async function updateTaskStatus(userId: string, role: string, taskId: str
       data: { status, ...timingData },
       select: {
         id: true,
+        assigneeId: true,
         status: true,
         startedAt: true,
         completedAt: true,
@@ -233,6 +240,10 @@ export async function updateTaskStatus(userId: string, role: string, taskId: str
     where: { taskId, userId },
     select: { startedAt: true, endedAt: true, durationSeconds: true },
   });
+
+  if (updatedTask.assigneeId) {
+    await evaluateMonitoringForEmployee(updatedTask.assigneeId);
+  }
 
   return {
     ...updatedTask,

@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { AppError } from '../errors.js';
 import { prisma } from '../prisma.js';
+import { evaluateMonitoringForEmployee } from './monitoringService.js';
 
 export const assignmentSchema = z.object({
   userId: z.string().trim().min(1, 'A team member is required.'),
@@ -243,6 +244,7 @@ export async function assignTask(managerId: string, taskId: string, userId: stri
       },
     });
   });
+  await evaluateMonitoringForEmployee(userId);
 
   return { taskId, userId };
 }

@@ -4,8 +4,12 @@ import { AppNavbar } from "../components/AppNavbar";
 import { Settings, Bell } from "lucide-react";
 import {
   getBurnoutAnalytics,
+  getBurnoutMembers,
   getDepartments,
+  startLoadMonitoring,
+  stopLoadMonitoring,
   type BurnoutAnalytics,
+  type LoadMonitoringResponse,
 } from "../services/api";
 
 type IconName =
@@ -38,6 +42,7 @@ interface Metric {
 }
 
 interface Member {
+  id?: string;
   initials: string;
   name: string;
   role: string;
@@ -51,9 +56,11 @@ interface Member {
   action1Icon?: IconName;
   action1Type: "red" | "blue" | "dark" | "green-dark";
   healthy?: boolean;
+  monitored?: boolean;
+  monitoringStatus?: LoadMonitoringResponse["status"];
 }
 
-const members: Member[] = [
+const fallbackMembers: Member[] = [
   {
     initials: "AR",
     name: "Alex Rivera",
@@ -860,9 +867,13 @@ function Filters({
 function MemberCard({
   member,
   index,
+  isMonitoring,
+  onMonitorLoad,
 }: {
   member: Member;
   index: number;
+  isMonitoring: boolean;
+  onMonitorLoad: (member: Member) => void;
 }) {
   const borderClass =
     member.riskLevel === "critical"
@@ -1003,12 +1014,20 @@ function MemberCard({
                       ? "action-blue"
                       : "action-dark action-dark-green-icon"
                 }`}
+                onClick={() => {
+                  if (member.action1 === "Monitor Load") {
+                    onMonitorLoad(member);
+                  }
+                }}
+                aria-pressed={member.action1 === "Monitor Load" ? isMonitoring : undefined}
               >
                 {member.action1Icon && (
                   <Icon name={member.action1Icon} />
                 )}
 
-                {member.action1}
+                {isMonitoring && member.action1 === "Monitor Load"
+                  ? "Monitoring Load"
+                  : member.action1}
               </button>
 
               <button
@@ -1237,6 +1256,40 @@ function Analytics() {
 export function BurnoutDetection() {
   const [department, setDepartment] = useState<string>();
   const [riskStatus, setRiskStatus] = useState<string>();
+  const [members, setMembers] = useState<Member[]>(fallbackMembers);
+  const [monitoredMembers, setMonitoredMembers] = useState(fallbackMembers.length);
+  const [membersError, setMembersError] = useState<string | null>(null);
+  const [monitoringMember, setMonitoringMember] = useState<Member | null>(null);
+  const [monitoringBusy, setMonitoringBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    getBurnoutMembers({ department, riskStatus })
+      .then(({ members: result, monitoredMembers: count }) => {
+        if (active) {
+          setMembers(result);
+          setMonitoredMembers(count);
+          setMonitoringMember(
+            result.find((member) => member.monitored) ?? null,
+          );
+          setMembersError(null);
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setMembersError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load monitored members.",
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [department, riskStatus]);
 
   return (
     <div className="pf-burnout-page pf-burnout-page-animated">
@@ -1301,9 +1354,50 @@ export function BurnoutDetection() {
               </h2>
 
               <span className="pf-burnout-section-count">
-                Showing 5 of 16 Monitored Engineers
+                Showing {members.length} of {monitoredMembers} Monitored Engineers
               </span>
             </div>
+
+            {membersError && (
+              <p className="pf-burnout-error" role="alert">
+                {membersError}
+              </p>
+            )}
+
+            {monitoringMember && (
+              <div className="pf-burnout-monitoring-status" role="status">
+                Monitoring load for <strong>{monitoringMember.name}</strong>.
+                {" "}
+                Current capacity:{" "}
+                <strong>
+                  {monitoringMember.metrics[0]?.value ?? "Unavailable"}
+                </strong>
+                <button
+                  type="button"
+                  className="pf-burnout-member-action action-dark pf-burnout-monitoring-stop"
+                  disabled={monitoringBusy}
+                  onClick={async () => {
+                    if (!monitoringMember.id) return;
+                    setMonitoringBusy(true);
+                    try {
+                      await stopLoadMonitoring(monitoringMember.id);
+                      setMonitoringMember(null);
+                      setMembers((current) =>
+                        current.map((member) =>
+                          member.id === monitoringMember.id
+                            ? { ...member, monitored: false }
+                            : member,
+                        ),
+                      );
+                    } finally {
+                      setMonitoringBusy(false);
+                    }
+                  }}
+                >
+                  Stop Monitoring
+                </button>
+              </div>
+            )}
 
             <div className="pf-burnout-member-list">
               {members.map((member, index) => (
@@ -1311,6 +1405,27 @@ export function BurnoutDetection() {
                   key={member.name}
                   member={member}
                   index={index}
+                  isMonitoring={monitoringMember?.name === member.name}
+                  onMonitorLoad={async (selectedMember) => {
+                    if (!selectedMember.id || monitoringBusy) return;
+                    setMonitoringBusy(true);
+                    try {
+                      const result = await startLoadMonitoring(selectedMember.id);
+                      const monitored = {
+                        ...selectedMember,
+                        monitored: result.monitored,
+                        monitoringStatus: result.status,
+                      };
+                      setMonitoringMember(monitored);
+                      setMembers((current) =>
+                        current.map((item) =>
+                          item.id === selectedMember.id ? monitored : item,
+                        ),
+                      );
+                    } finally {
+                      setMonitoringBusy(false);
+                    }
+                  }}
                 />
               ))}
             </div>

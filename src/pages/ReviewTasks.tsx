@@ -8,6 +8,7 @@ type ReviewTask = {
   id: string;
   title: string;
   description: string | null;
+  reviewComment: string | null;
   estimatedHours: number;
   dueDate: string | null;
   project: { name: string; members: Array<{ user: { id: string; fullName: string } }> };
@@ -22,6 +23,7 @@ export function ReviewTasks() {
   const [selectedId, setSelectedId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [reviewComment, setReviewComment] = useState("");
   const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -44,6 +46,7 @@ export function ReviewTasks() {
           setSelectedId(first.id);
           setTitle(first.title);
           setDescription(first.description ?? "");
+          setReviewComment(first.reviewComment ?? "");
           setUserId(first.assignee?.id ?? employeeResponse.employees[0]?.id ?? "");
         }
       })
@@ -55,6 +58,7 @@ export function ReviewTasks() {
     setSelectedId(task.id);
     setTitle(task.title);
     setDescription(task.description ?? "");
+    setReviewComment(task.reviewComment ?? "");
     setUserId(task.assignee?.id ?? employees[0]?.id ?? "");
     setMessage("");
   };
@@ -64,7 +68,7 @@ export function ReviewTasks() {
     try {
       setSaving(true);
       setError("");
-      await updateReviewTask(selectedTask.id, { title, description, userId });
+      await updateReviewTask(selectedTask.id, { title, description, reviewComment, userId });
       setTasks((current) => current.filter((task) => task.id !== selectedTask.id));
       setSelectedId("");
       setMessage("Task updated and assigned successfully.");
@@ -95,21 +99,40 @@ export function ReviewTasks() {
                   <h2>Waiting for review</h2>
                   {tasks.map((task) => <button key={task.id} type="button" className={task.id === selectedId ? "active" : ""} onClick={() => selectTask(task)}>{task.title}<small>{task.assignee?.fullName ?? "Unassigned"}</small></button>)}
                 </aside>
-                <section className="employee-task-confirmation review-task-editor">
+                <section className="employee-task-confirmation review-task-editor assign-create-form">
                   <span className="employee-task-confirmation-eyebrow">MANAGER REVIEW</span>
-                  <h2>{selectedTask.title}</h2>
+                  <div className="assign-create-heading review-task-heading">
+                    <div>
+                      <h2>{selectedTask.title}</h2>
+                      <span>Review the submission before assigning it.</span>
+                    </div>
+                  </div>
                   <p>Submitted by {selectedTask.assignments[0]?.user.fullName ?? selectedTask.assignee?.fullName ?? "employee"}.</p>
                   {selectedTask.assignments[0]?.outcome && <blockquote>{selectedTask.assignments[0].outcome}</blockquote>}
-                  <label htmlFor="review-title">Task title</label>
-                  <input id="review-title" value={title} onChange={(event) => setTitle(event.target.value)} />
-                  <label htmlFor="review-description">Changes / instructions</label>
-                  <textarea id="review-description" rows={6} value={description} onChange={(event) => setDescription(event.target.value)} />
-                  <label htmlFor="review-assignee">Assign to</label>
-                  <select id="review-assignee" value={userId} onChange={(event) => setUserId(event.target.value)}>
-                    <option value="" disabled>Select an employee</option>
-                    {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.fullName}</option>)}
-                  </select>
-                  <button className="employee-task-button primary review-task-update-button" type="button" disabled={saving || !userId} onClick={() => void save()}>{saving ? "Saving..." : "Update & assign task"}</button>
+                  <div className="review-task-description">
+                    <span>Task description</span>
+                    <p>{selectedTask.description || "No task description was provided."}</p>
+                  </div>
+                  <label className="assign-create-field" htmlFor="review-title">
+                    <span>Task title</span>
+                    <input id="review-title" value={title} onChange={(event) => setTitle(event.target.value)} />
+                  </label>
+                  <label className="assign-create-description" htmlFor="review-description">
+                    <span>Changes / instructions</span>
+                    <textarea id="review-description" rows={6} value={description} onChange={(event) => setDescription(event.target.value)} />
+                  </label>
+                  <label className="assign-create-description" htmlFor="review-comment">
+                    <span>New review comment</span>
+                    <textarea id="review-comment" rows={4} value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} placeholder="Add feedback or instructions for the next owner." />
+                  </label>
+                  <label className="assign-create-field" htmlFor="review-assignee">
+                    <span>Assign to</span>
+                    <select id="review-assignee" value={userId} onChange={(event) => setUserId(event.target.value)}>
+                      <option value="" disabled>Select an employee</option>
+                      {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.fullName}</option>)}
+                    </select>
+                  </label>
+                  <button className="assign-create-submit review-task-update-button" type="button" disabled={saving || !userId} onClick={() => void save()}>{saving ? "Saving..." : "Update & assign task"}</button>
                 </section>
               </div>
             )}

@@ -6382,6 +6382,25 @@ a {
   gap: 8px;
 }
 
+.pf-burnout-monitoring-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid #2a405d;
+  border-radius: 8px;
+  background: #0d1b2d;
+  color: #b7c5d5;
+  font-size: 12px;
+}
+
+.pf-burnout-monitoring-stop {
+  width: auto;
+  min-width: 128px;
+  margin-left: auto;
+}
+
 .pf-burnout-member-action {
   width: 100%;
   min-height: 34px;
@@ -11350,6 +11369,24 @@ a {
   font-size: 11px;
   line-height: 1.4;
 }
+.pf-allocation-notification-action {
+  min-height: 30px;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.pf-allocation-notification-action:hover {
+  border-color: #47627f;
+  background: #334155;
+  color: #eef4fa;
+}
 
 .pf-allocation-header-divider {
   width: 1px;
@@ -15160,6 +15197,11 @@ a {
   position: relative;
   margin-bottom: 7px;
   padding: 12px 13px;
+  cursor: pointer;
+}
+.employee-task-card:focus-visible {
+  outline: 1px solid #45dda4;
+  outline-offset: 2px;
 }
 .employee-task-card.is-critical {
   border-color: #f15e733d;
@@ -15311,6 +15353,10 @@ a {
 }
 .employee-task-focus-status.active {
   color: #75e7bb;
+  font-weight: 600;
+}
+.employee-task-focus-status.paused {
+  color: #f5c15d;
   font-weight: 600;
 }
 .employee-task-focus-status .material-symbols-outlined {
@@ -15815,6 +15861,21 @@ a {
   display: grid;
   gap: 9px;
 }
+.review-task-editor.assign-create-form {
+  align-items: stretch;
+}
+.review-task-heading {
+  align-items: flex-start;
+  margin-bottom: 0;
+}
+.review-task-heading h2 {
+  color: #edf3f8;
+  font-size: 22px;
+}
+.review-task-heading span {
+  color: #8ca0b8;
+  font-size: 12px;
+}
 .review-task-editor h2,
 .review-task-editor p {
   margin: 0;
@@ -15843,7 +15904,32 @@ a {
   background: #122541;
   color: #c8d3e0;
 }
+.review-task-description {
+  margin: 14px 0 18px;
+  padding: 12px;
+  border: 1px solid #263d5a;
+  border-radius: 7px;
+  background: #0a1729;
+}
+.review-task-description span {
+  display: block;
+  margin-bottom: 7px;
+  color: #8ca4bd;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.review-task-description p {
+  margin: 0;
+  color: #d7e3ef;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
 .review-task-update-button {
+  width: fit-content;
+  align-self: flex-end;
   min-height: 42px;
   margin-top: 8px;
   color: #04150f !important;
