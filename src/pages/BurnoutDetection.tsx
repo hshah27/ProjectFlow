@@ -1,7 +1,23 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { AppNavbar } from "../components/AppNavbar";
-import { Settings, Bell } from "lucide-react";
+import { Brand } from "../components/Brand";
+import {
+  Bell,
+  CalendarDays,
+  Check,
+  Download,
+  Eye,
+  LayoutDashboard,
+  LogOut,
+  Plus,
+  Settings,
+  TrendingUp,
+  Users,
+  TriangleAlert,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 
 type IconName =
   | "dashboard"
@@ -23,6 +39,22 @@ type RiskLevel =
   | "high"
   | "elevated"
   | "healthy";
+
+const iconMap: Record<IconName, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  timeline: TrendingUp,
+  users: Users,
+  bolt: Zap,
+  plus: Plus,
+  logout: LogOut,
+  bell: Bell,
+  settings: Settings,
+  calendar: CalendarDays,
+  download: Download,
+  eye: Eye,
+  check: Check,
+  warning: TriangleAlert,
+};
 
 interface Metric {
   title: string;
@@ -260,180 +292,20 @@ function Icon({
   name: IconName;
   className?: string;
 }) {
-  const commonProps = {
-    fill: "none",
-    stroke: "currentColor",
-    viewBox: "0 0 24 24",
-    className,
-    "aria-hidden": true,
-  };
+  const IconComponent = iconMap[name];
 
-  switch (name) {
-    case "dashboard":
-      return (
-        <svg {...commonProps}>
-          <path
-            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.8"
-          />
-        </svg>
-      );
-
-    case "timeline":
-      return (
-        <svg {...commonProps}>
-          <path
-            d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.8"
-          />
-        </svg>
-      );
-
-    case "users":
-      return (
-        <svg {...commonProps}>
-          <path
-            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.8"
-          />
-        </svg>
-      );
-
-    case "bolt":
-      return (
-        <svg
-          className={className}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            d="M13 10V3L4 14h7v7l9-11h-7z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-        </svg>
-      );
-
-    case "plus":
-      return (
-        <svg {...commonProps}>
-          <path
-            d="M12 4v16m8-8H4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-        </svg>
-      );
-
-    case "logout":
-      return (
-        <svg {...commonProps}>
-          <path
-            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.8"
-          />
-        </svg>
-      );
-
-    case "bell":
-      return (
-        <Bell
-          className={className}
-          aria-hidden="true"
-          strokeWidth={1.8}
-        />
-      );
-
-    case "settings":
-      return (
-        <Settings
-          className={className}
-          aria-hidden="true"
-          strokeWidth={1.8}
-        />
-      );
-
-    case "calendar":
-      return (
-        <svg {...commonProps}>
-          <path
-            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-        </svg>
-      );
-
-    case "download":
-      return (
-        <svg {...commonProps}>
-          <path
-            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-        </svg>
-      );
-
-    case "eye":
-      return (
-        <svg {...commonProps}>
-          <path
-            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-          <path
-            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-        </svg>
-      );
-
-    case "check":
-      return (
-        <svg {...commonProps}>
-          <path
-            d="M5 13l4 4L19 7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-        </svg>
-      );
-
-    case "warning":
-      return (
-        <svg {...commonProps}>
-          <path
-            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-        </svg>
-      );
-
-    default:
-      return null;
+  if (!IconComponent) {
+    return null;
   }
+
+  return (
+    <IconComponent
+      className={className}
+      aria-hidden="true"
+      strokeWidth={1.9}
+      size={18}
+    />
+  );
 }
 
 function Sidebar() {
@@ -443,24 +315,7 @@ function Sidebar() {
     <aside className="pf-burnout-sidebar pf-burnout-animated-sidebar">
       <div className="pf-burnout-sidebar-top">
         <div className="pf-burnout-brand">
-          <div className="pf-burnout-brand-mark pf-burnout-brand-mark-animated">
-            <svg
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M12 2L2 7v10l10 5 10-5V7L12 2zm0 2.8L19.5 8 12 11.2 4.5 8 12 4.8zM4 9.6l7 3.7v7.5l-7-3.5V9.6zm9 11.2v-7.5l7-3.7v7.7l-7 3.5z" />
-            </svg>
-          </div>
-
-          <div>
-            <span className="pf-burnout-brand-title">
-              ProjectFlow
-            </span>
-
-            <span className="pf-burnout-brand-subtitle">
-            </span>
-          </div>
+          <Brand compact manager />
         </div>
 
         <nav

@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { assignTask, autoAssignTasks, createTask, getAllocation, getDepartments, getEmployeeList, getProjects } from '../services/api';
 import { AppNavbar } from '../components/AppNavbar';
+import { Brand } from '../components/Brand';
 import { complexityLabel } from '../utils/taskLabels';
 
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
@@ -140,41 +141,7 @@ function ManagerSidebar() {
 		<aside className="assign-manager-sidebar">
 
 			<div className="assign-manager-brand">
-				<div className="assign-manager-brand-icon">
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="1.8"
-						width="20"
-						height="20"
-					>
-						<path
-							d="M12 3.5L19.5 7.5V16.5L12 20.5L4.5 16.5V7.5L12 3.5Z"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<path
-							d="M4.5 7.5L12 11.5L19.5 7.5"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<path
-							d="M12 11.5V20.5"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-					</svg>
-				</div>
-
-				<div>
-					<div className="assign-manager-brand-title">
-						ProjectFlow
-					</div>
-
-					<div className="assign-manager-brand-subtitle">
-					</div>
-				</div>
+				<Brand compact manager />
 			</div>
 
 			<nav className="assign-manager-nav">

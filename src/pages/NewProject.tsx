@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { AppNavbar } from "../components/AppNavbar";
+import { Brand } from "../components/Brand";
 import { createProject, getManagers } from "../services/api";
 
 type ProjectStatus =
@@ -115,10 +116,7 @@ export function Sidebar() {
     <aside className="new-project-sidebar">
       <div>
         <div className="new-project-brand">
-          <ProjectIcon />
-          <div>
-            <div className="new-project-brand-title">ProjectFlow</div>
-          </div>
+          <Brand compact manager />
         </div>
 
         <nav className="new-project-sidebar-nav" aria-label="Manager Sidebar">

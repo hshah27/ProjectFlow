@@ -1,6 +1,7 @@
 import { Bell, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+import { Brand } from './Brand';
 import { getStoredUser } from '../services/api';
 
 type NavbarTab = 'dashboard' | 'projects' | 'team' | 'reports';
@@ -36,8 +37,9 @@ export function AppNavbar({ active, role }: AppNavbarProps) {
           type="button"
           className="pf-allocation-header-brand"
           onClick={() => navigate(dashboardPath)}
+          aria-label="Go to dashboard"
         >
-          ProjectFlow
+          <Brand compact />
         </button>
 
         <nav className="pf-allocation-header-nav" aria-label="Primary navigation">
