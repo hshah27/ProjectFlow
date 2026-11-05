@@ -1,7 +1,22 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { AppNavbar } from "../components/AppNavbar";
-import { Settings, Bell } from "lucide-react";
+import {
+  Settings,
+  Bell,
+  CalendarDays,
+  Check,
+  Download,
+  Eye,
+  LayoutDashboard,
+  LogOut,
+  Plus,
+  TrendingUp,
+  Users,
+  TriangleAlert,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 
 type IconName =
   | "dashboard"
