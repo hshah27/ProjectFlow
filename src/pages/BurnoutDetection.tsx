@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppNavbar } from "../components/AppNavbar";
-import { Settings, Bell } from "lucide-react";
 import {
   getBurnoutAnalytics,
   getBurnoutMembers,
@@ -12,22 +11,6 @@ import {
   type LoadMonitoringResponse,
 } from "../services/api";
 import { Brand } from "../components/Brand";
-import {
-  Bell,
-  CalendarDays,
-  Check,
-  Download,
-  Eye,
-  LayoutDashboard,
-  LogOut,
-  Plus,
-  Settings,
-  TrendingUp,
-  Users,
-  TriangleAlert,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
 import {
   Settings,
   Bell,
