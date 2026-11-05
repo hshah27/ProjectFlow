@@ -6,14 +6,15 @@ import {
 	TrendingUp,
 	Users,
 	Zap,
-	LogOut,
 } from 'lucide-react';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { assignTask, createTask, getAllocation, getDepartments, getProjects } from '../services/api';
+import { assignTask, autoAssignTasks, createTask, getAllocation, getDepartments, getEmployeeList, getProjects } from '../services/api';
 import { AppNavbar } from '../components/AppNavbar';
+import { Brand } from '../components/Brand';
+import { complexityLabel } from '../utils/taskLabels';
 
 type Priority = 'High' | 'Medium' | 'Urgent' | 'Low';
 
@@ -24,6 +25,8 @@ type BacklogTask = {
 	hours: number;
 	department: string;
 	priority: Priority;
+	complexity: number;
+	dueDate: string | null;
 };
 
 type EmployeeStatus =
@@ -36,8 +39,7 @@ type Employee = {
 	id: string;
 	initials: string;
 	name: string;
-	role: string;
-	squad: string;
+	department: string;
 	hours: number;
 	capacity: number;
 	headroom: number;
@@ -52,9 +54,12 @@ type AllocationResponse = {
 		description: string | null;
 		estimatedHours: number;
 		priorityValue: number;
+		complexity: number;
 		priority: string;
 		department: string;
 		sprint: string | null;
+		startDate: string | null;
+		dueDate: string | null;
 		options: Array<{ id: string; name: string }>;
 	}>;
 	members: Array<{
@@ -78,6 +83,15 @@ type DepartmentsResponse = {
 	departments: Array<{ id: string; name: string }>;
 };
 
+type EmployeesResponse = {
+	employees: Array<{
+		id: string;
+		fullName: string;
+		department: string | null;
+		teamName: string | null;
+	}>;
+};
+
 type CreatedTaskResponse = {
 	id: string;
 };
@@ -95,11 +109,21 @@ function getInitials(fullName: string) {
 function priorityFromValue(priority: number): Priority {
 	if (priority <= 1) return 'Urgent';
 	if (priority === 2) return 'High';
-	return 'Medium';
+	if (priority === 3) return 'Medium';
+	return 'Low';
 }
 
 function priorityClass(priority: Priority) {
 	return priority.toLowerCase();
+}
+
+function formatDueDate(dueDate: string | null) {
+	if (!dueDate) return null;
+
+	return new Intl.DateTimeFormat(undefined, {
+		month: 'short',
+		day: 'numeric',
+	}).format(new Date(dueDate));
 }
 
 function statusClass(status: EmployeeStatus) {
@@ -117,42 +141,7 @@ function ManagerSidebar() {
 		<aside className="assign-manager-sidebar">
 
 			<div className="assign-manager-brand">
-				<div className="assign-manager-brand-icon">
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="1.8"
-						width="20"
-						height="20"
-					>
-						<path
-							d="M12 3.5L19.5 7.5V16.5L12 20.5L4.5 16.5V7.5L12 3.5Z"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<path
-							d="M4.5 7.5L12 11.5L19.5 7.5"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<path
-							d="M12 11.5V20.5"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-					</svg>
-				</div>
-
-				<div>
-					<div className="assign-manager-brand-title">
-						ProjectFlow
-					</div>
-
-					<div className="assign-manager-brand-subtitle">
-						MANAGER PORTAL
-					</div>
-				</div>
+				<Brand compact manager />
 			</div>
 
 			<nav className="assign-manager-nav">
@@ -178,7 +167,7 @@ function ManagerSidebar() {
 					type="button"
 					className="assign-manager-nav-item active"
 					onClick={() =>
-						navigate('/manager/task-allocation')
+						navigate('/manager/team-workload')
 					}
 				>
 					<Users size={18} />
@@ -194,7 +183,6 @@ function ManagerSidebar() {
 				>
 					<Zap size={18} />
 					<span>Burnout Detection</span>
-					<span className="assign-manager-alert-dot" />
 				</button>
 
 			</nav>
@@ -208,17 +196,6 @@ function ManagerSidebar() {
 				>
 					<Plus size={17} />
 					<span>New Project</span>
-				</button>
-
-				<button
-					type="button"
-					className="assign-manager-logout"
-					onClick={() =>
-						navigate('/manager/login')
-					}
-				>
-					<LogOut size={17} />
-					<span>Logout</span>
 				</button>
 
 			</div>
@@ -249,6 +226,7 @@ export function MAssignTask() {
 	const [allocation, setAllocation] = useState<AllocationResponse | null>(null);
 	const [projects, setProjects] = useState<ProjectsResponse['projects']>([]);
 	const [departments, setDepartments] = useState<DepartmentsResponse['departments']>([]);
+	const [employeeDirectory, setEmployeeDirectory] = useState<EmployeesResponse['employees']>([]);
 	const [createForm, setCreateForm] = useState({
 		projectId: '',
 		title: '',
@@ -257,6 +235,9 @@ export function MAssignTask() {
 		sprint: 'Sprint 01',
 		estimatedHours: '0',
 		priority: '2',
+		complexity: '2',
+		startDate: '',
+		dueDate: '',
 	});
 
 	const backlogTasks: BacklogTask[] = (allocation?.queue ?? []).map((task) => ({
@@ -266,34 +247,52 @@ export function MAssignTask() {
 		hours: task.estimatedHours,
 		department: task.department,
 		priority: priorityFromValue(task.priorityValue),
+		complexity: task.complexity,
+		dueDate: task.dueDate,
 	}));
 
-	const employees: Employee[] = (allocation?.members ?? []).map((member) => ({
-		id: member.id,
-		initials: getInitials(member.fullName),
-		name: member.fullName,
-		role: member.role,
-		squad: member.teamName ?? member.department ?? 'Unassigned squad',
-		hours: member.hours,
-		capacity: member.capacity,
-		headroom: Math.max(40 - member.hours, 0),
-		status: member.status === 'Overloaded' ? 'High Risk' : member.status === 'Optimal' ? 'Optimal' : 'Healthy',
-		disabled: member.status === 'Overloaded',
-	}));
+	const employees: Employee[] = employeeDirectory.map((employee) => {
+		const allocationMember = allocation?.members.find((member) => member.id === employee.id);
+		const hours = allocationMember?.hours ?? 0;
+		const capacity = allocationMember?.capacity ?? 0;
+		const status = allocationMember?.status === 'Overloaded'
+			? 'High Risk'
+			: allocationMember?.status === 'Optimal'
+				? 'Optimal'
+				: 'Healthy';
+
+		return {
+			id: employee.id,
+			initials: getInitials(employee.fullName),
+			name: employee.fullName,
+			department: employee.department ?? 'Unassigned department',
+			hours,
+			capacity,
+			headroom: Math.max(40 - hours, 0),
+			status,
+			disabled: status === 'High Risk',
+		};
+	});
 
 	const loadAllocation = async () => {
 		try {
 			setErrorMessage('');
-			const [data, projectData, departmentData] = await Promise.all([
+			const [data, projectData, departmentData, employeeData] = await Promise.all([
 				getAllocation<AllocationResponse>(),
 				getProjects<ProjectsResponse>(),
 				getDepartments<DepartmentsResponse>(),
+				getEmployeeList<EmployeesResponse>(),
 			]);
 			setAllocation(data);
 			setProjects(projectData.projects);
 			setDepartments(departmentData.departments);
+			setEmployeeDirectory(employeeData.employees);
 			setSelectedTaskId((current) => data.queue.some((task) => task.id === current) ? current : data.queue[0]?.id || '');
-			setSelectedEmployeeId((current) => data.members.some((member) => member.id === current && member.status !== 'Overloaded') ? current : data.members.find((member) => member.status !== 'Overloaded')?.id || '');
+			setSelectedEmployeeId((current) => {
+				return employeeData.employees.some((employee) => employee.id === current && data.members.find((member) => member.id === current)?.status !== 'Overloaded')
+					? current
+					: employeeData.employees.find((employee) => data.members.find((member) => member.id === employee.id)?.status !== 'Overloaded')?.id || '';
+			});
 			setCreateForm((current) => ({
 				...current,
 				projectId: current.projectId || projectData.projects[0]?.id || '',
@@ -347,7 +346,7 @@ export function MAssignTask() {
 	);
 
 	const handleCancel = () => {
-		navigate('/manager/task-allocation');
+		navigate('/manager/team-workload');
 	};
 
 	const handleConfirmAssignment = async () => {
@@ -359,9 +358,7 @@ export function MAssignTask() {
 			setSubmitting(true);
 			setErrorMessage('');
 			await assignTask(selectedTask.id, selectedEmployee.id);
-			setSuccessMessage(`${selectedTask.title} assigned to ${selectedEmployee.name}.`);
-			await loadAllocation();
-			navigate('/manager/task-allocation');
+			navigate('/manager/team-workload');
 		} catch (requestError) {
 			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to assign task.');
 		} finally {
@@ -369,17 +366,64 @@ export function MAssignTask() {
 		}
 	};
 
-	const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
+	const handleAutoAllocate = async () => {
+		if (!selectedTask) {
+			return;
+		}
+
 		try {
 			setSubmitting(true);
 			setErrorMessage('');
-			const createdTask = await createTask<CreatedTaskResponse>({
-					...createForm,
-					estimatedHours: Number(createForm.estimatedHours),
-					priority: Number(createForm.priority),
-			});
-			setCreateForm((current) => ({ ...current, title: '', description: '' }));
+			const result = await autoAssignTasks<{
+				suggestions: Array<{ userName: string; confidence: number }>;
+				skipped: Array<{ reason: string }>;
+			}>({ taskIds: [selectedTask.id] });
+
+			if (result.suggestions.length) {
+				const pick = result.suggestions[0];
+				setSuccessMessage(`${selectedTask.title} auto-assigned to ${pick.userName} (${pick.confidence}% match).`);
+				await loadAllocation();
+			} else {
+				setErrorMessage(result.skipped[0]?.reason ?? 'No suitable team member found. Assign manually.');
+			}
+		} catch (requestError) {
+			setErrorMessage(requestError instanceof Error ? requestError.message : 'Unable to auto-assign task.');
+		} finally {
+			setSubmitting(false);
+		}
+	};
+
+	const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+
+		if (createForm.startDate && createForm.dueDate) {
+			const start = new Date(createForm.startDate);
+			const due = new Date(createForm.dueDate);
+			if (due < start) {
+				setErrorMessage('Due date cannot be before start date.');
+				return;
+			}
+		}
+
+		try {
+			setSubmitting(true);
+			setErrorMessage('');
+			const payload: any = {
+				...createForm,
+				estimatedHours: Number(createForm.estimatedHours),
+				priority: Number(createForm.priority),
+				complexity: Number(createForm.complexity),
+			};
+			if (createForm.startDate) {
+				payload.startDate = new Date(createForm.startDate).toISOString();
+			}
+			if (createForm.dueDate) {
+				payload.dueDate = new Date(createForm.dueDate).toISOString();
+			}
+			delete payload.startDateInput;
+			delete payload.dueDateInput;
+			const createdTask = await createTask<CreatedTaskResponse>(payload);
+			setCreateForm((current) => ({ ...current, title: '', description: '', startDate: '', dueDate: '' }));
 			setSuccessMessage('Task created and added to the task list.');
 			await loadAllocation();
 			setSelectedTaskId(createdTask.id);
@@ -419,9 +463,7 @@ export function MAssignTask() {
 											Assign Task & Dispatch Capacity
 										</h1>
 
-										<span className="assign-sprint-badge">
-											Sprint 28
-										</span>
+										
 
 									</div>
 
@@ -476,7 +518,7 @@ export function MAssignTask() {
 									</select>
 								</label>
 								<label className="assign-create-field compact-field">
-									<span>Estimate (hours)</span>
+									<span>Estd (hours)</span>
 									<input type="number" min="1" max="500" required aria-label="Estimated hours" value={createForm.estimatedHours} onChange={(event) => setCreateForm({ ...createForm, estimatedHours: event.target.value })} />
 								</label>
 								<label className="assign-create-field compact-field">
@@ -489,8 +531,50 @@ export function MAssignTask() {
 									</select>
 								</label>
 								<label className="assign-create-field compact-field">
+									<span>Complexity</span>
+									<select aria-label="Complexity" value={createForm.complexity} onChange={(event) => setCreateForm({ ...createForm, complexity: event.target.value })}>
+										<option value="1">Very low</option>
+										<option value="2">Low</option>
+										<option value="3">Medium</option>
+										<option value="4">High</option>
+										<option value="5">Very high</option>
+									</select>
+								</label>
+								<label className="assign-create-field compact-field">
 									<span>Sprint</span>
 									<input placeholder="e.g. Sprint 28" value={createForm.sprint} onChange={(event) => setCreateForm({ ...createForm, sprint: event.target.value })} />
+								</label>
+								<label className="assign-create-field compact-field">
+									<span>Start Date</span>
+									<input
+										type="date"
+										value={createForm.startDate}
+										onChange={(event) => {
+											const value = event.target.value;
+											setCreateForm((current) => {
+												const next = { ...current, startDate: value };
+												if (current.dueDate && value && current.dueDate < value) {
+													next.dueDate = value;
+												}
+												return next;
+											});
+										}}
+									/>
+								</label>
+								<label className="assign-create-field compact-field">
+									<span>Due Date</span>
+									<input
+										type="date"
+										value={createForm.dueDate}
+										min={createForm.startDate || undefined}
+										aria-invalid={Boolean(createForm.startDate && createForm.dueDate && createForm.dueDate < createForm.startDate)}
+										onChange={(event) => {
+											const value = event.target.value;
+											if (!value || !createForm.startDate || value >= createForm.startDate) {
+												setCreateForm((current) => ({ ...current, dueDate: value }));
+											}
+										}}
+									/>
 								</label>
 							</div>
 							<label className="assign-create-description">
@@ -585,9 +669,21 @@ export function MAssignTask() {
 															{task.department}
 														</span>
 
-														<span className="assign-task-id">
-															{task.id}
+														<span
+															className={`assign-due-badge${
+																task.dueDate
+																	? ''
+																	: ' assign-due-empty'
+															}`}
+														>
+															{task.dueDate
+																? `Due ${formatDueDate(task.dueDate)}`
+																: 'No due date'}
 														</span>
+
+																<span className="assign-task-id">
+																	{complexityLabel(task.complexity)} complexity
+																</span>
 
 													</div>
 
@@ -714,8 +810,7 @@ export function MAssignTask() {
 														</div>
 
 														<small>
-															{employee.role} ·{' '}
-															{employee.squad}
+															{employee.department}
 														</small>
 
 														<div className="assign-capacity-row">
@@ -847,6 +942,16 @@ export function MAssignTask() {
 								>
 									<Check />
 									{submitting ? 'Saving...' : 'Confirm Assignment'}
+								</button>
+
+								<button
+									type="button"
+									className="assign-confirm"
+									disabled={submitting || !selectedTask}
+									onClick={handleAutoAllocate}
+								>
+									<Zap />
+									Allocate Automatically
 								</button>
 
 							</div>

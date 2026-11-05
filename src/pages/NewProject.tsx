@@ -5,7 +5,6 @@ import {
   CircleAlert,
   Database,
   LayoutDashboard,
-  LogOut,
   Plus,
   Rocket,
   ShieldCheck,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { AppNavbar } from "../components/AppNavbar";
+import { Brand } from "../components/Brand";
 import { createProject, getManagers } from "../services/api";
 
 type ProjectStatus =
@@ -67,7 +67,7 @@ type NavigationItem = {
 const SIDEBAR_ITEMS: NavigationItem[] = [
   { label: "Overview", path: "/manager-dashboard", Icon: LayoutDashboard },
   { label: "Project Timeline", path: "/manager-dashboard", Icon: TrendingUp },
-  { label: "Team Workload", path: "/manager/task-allocation", Icon: Users },
+  { label: "Team Workload", path: "/manager/team-workload", Icon: Users },
   { label: "Burnout Detection", path: "/manager/burnout-detection", Icon: Zap },
 ];
 
@@ -116,11 +116,7 @@ export function Sidebar() {
     <aside className="new-project-sidebar">
       <div>
         <div className="new-project-brand">
-          <ProjectIcon />
-          <div>
-            <div className="new-project-brand-title">ProjectFlow</div>
-            <div className="new-project-brand-subtitle">MANAGER PORTAL</div>
-          </div>
+          <Brand compact manager />
         </div>
 
         <nav className="new-project-sidebar-nav" aria-label="Manager Sidebar">
@@ -148,15 +144,6 @@ export function Sidebar() {
         >
           <Plus size={17} strokeWidth={2.2} />
           <span>New Project</span>
-        </button>
-
-        <button
-          type="button"
-          className="new-project-sidebar-logout"
-          onClick={() => navigate("/manager/login")}
-        >
-          <LogOut size={18} strokeWidth={1.8} />
-          <span>Logout</span>
         </button>
       </div>
     </aside>

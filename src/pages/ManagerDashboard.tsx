@@ -13,7 +13,6 @@ import {
   Download,
   FileText,
   LayoutDashboard,
-  LogOut,
   Menu,
   Plus,
   RefreshCw,
@@ -24,6 +23,8 @@ import {
 } from "lucide-react";
 
 import { AppNavbar } from "../components/AppNavbar";
+import { Brand } from "../components/Brand";
+import { getAllocation, getTasks } from "../services/api";
 
 /* =========================================================
    TYPES
@@ -71,7 +72,7 @@ const navItems: NavItem[] = [
   },
   {
     label: "Team Workload",
-    path: "/manager/task-allocation",
+    path: "/manager/team-workload",
     icon: Users,
   },
   {
@@ -91,7 +92,7 @@ function Sidebar() {
     }
 
     if (item.label === "Team Workload") {
-      return location.pathname === "/manager/task-allocation";
+      return location.pathname === "/manager/team-workload";
     }
 
     if (item.label === "Burnout Detection") {
@@ -104,14 +105,7 @@ function Sidebar() {
   return (
     <aside className="manager-sidebar manager-animated-sidebar">
       <div className="manager-sidebar-brand manager-animated-brand">
-        <div className="manager-brand-icon manager-brand-icon-animated">
-          <span>◇</span>
-        </div>
-
-        <div className="manager-brand-text">
-          <div className="manager-brand-name">ProjectFlow</div>
-          <div className="manager-brand-subtitle">MANAGER PORTAL</div>
-        </div>
+        <Brand compact manager />
       </div>
 
       <nav className="manager-sidebar-nav">
@@ -139,7 +133,7 @@ function Sidebar() {
               <span>{item.label}</span>
 
               {item.label === "Burnout Detection" && (
-                <span className="manager-burnout-dot manager-burnout-dot-animated" />
+                <span/>
               )}
             </Link>
           );
@@ -154,15 +148,6 @@ function Sidebar() {
         >
           <Plus size={20} />
           <span>New Project</span>
-        </button>
-
-        <button
-          type="button"
-          className="manager-logout-button manager-animated-sidebar-button"
-          onClick={() => navigate("/manager/login")}
-        >
-          <LogOut size={18} />
-          <span>Logout</span>
         </button>
       </div>
     </aside>
@@ -503,6 +488,23 @@ function TeamHealthCard() {
 
 function TaskAllocationCard() {
   const navigate = useNavigate();
+  const [stats, setStats] = React.useState({ total: 0, assigned: 0, unassigned: 0, overloaded: 0 });
+
+  React.useEffect(() => {
+    void Promise.all([
+      getTasks<{ tasks: Array<{ assignee: { id: string } | null }> }>(),
+      getAllocation<{ metrics: { unassignedTasks: number; overloadedMembers: number } }>(),
+    ]).then(([taskResponse, allocationResponse]) => {
+      const assigned = taskResponse.tasks.filter((task) => task.assignee).length;
+      const unassigned = allocationResponse.metrics.unassignedTasks;
+      setStats({
+        total: assigned + unassigned,
+        assigned,
+        unassigned,
+        overloaded: allocationResponse.metrics.overloadedMembers,
+      });
+    });
+  }, []);
 
   return (
     <section className="manager-panel manager-task-panel manager-animated-panel">
@@ -522,7 +524,7 @@ function TaskAllocationCard() {
           <button
             type="button"
             className="manager-primary-small-button manager-animated-button"
-            onClick={() => navigate("/manager/task-allocation/assign")}
+            onClick={() => navigate("/manager/team-workload/assigntask")}
           >
             <Plus size={18} />
             <span>Assign Task</span>
@@ -531,7 +533,7 @@ function TaskAllocationCard() {
           <button
             type="button"
             className="manager-secondary-small-button manager-animated-button"
-            onClick={() => navigate("/manager/task-allocation")}
+            onClick={() => navigate("/manager/team-workload")}
           >
             Rebalance
           </button>
@@ -548,7 +550,7 @@ function TaskAllocationCard() {
           </div>
 
           <div>
-            <strong>24</strong>
+            <strong>{stats.total}</strong>
             <span>Total Tasks</span>
           </div>
         </div>
@@ -562,7 +564,7 @@ function TaskAllocationCard() {
           </div>
 
           <div>
-            <strong>18</strong>
+            <strong>{stats.assigned}</strong>
             <span>Assigned</span>
           </div>
         </div>
@@ -576,7 +578,7 @@ function TaskAllocationCard() {
           </div>
 
           <div>
-            <strong>5</strong>
+            <strong>{stats.unassigned}</strong>
             <span>Unassigned</span>
           </div>
         </div>
@@ -590,7 +592,7 @@ function TaskAllocationCard() {
           </div>
 
           <div>
-            <strong>4</strong>
+            <strong>{stats.overloaded}</strong>
             <span>Overdue</span>
           </div>
         </div>
@@ -705,7 +707,7 @@ function ManagerAttentionCard() {
           type="button"
           className="manager-attention-item manager-animated-attention-item"
           style={{ animationDelay: "0.45s" }}
-          onClick={() => navigate("/manager/task-allocation")}
+          onClick={() => navigate("/manager/team-workload")}
         >
           <div className="manager-attention-item-icon">
             <Users size={18} />
@@ -741,7 +743,7 @@ function ManagerAttentionCard() {
           type="button"
           className="manager-attention-item manager-animated-attention-item"
           style={{ animationDelay: "0.65s" }}
-          onClick={() => navigate("/manager/task-allocation")}
+          onClick={() => navigate("/manager/team-workload")}
         >
           <div className="manager-attention-item-icon manager-blue-icon">
             <ClipboardList size={18} />

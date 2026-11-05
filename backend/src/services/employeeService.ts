@@ -2,7 +2,7 @@ import { Role } from '@prisma/client';
 
 import { prisma } from '../prisma.js';
 
-export async function getEmployees() {
+export async function getEmployeeList() {
   return prisma.user.findMany({
     where: { role: Role.EMPLOYEE },
     orderBy: { fullName: 'asc' },

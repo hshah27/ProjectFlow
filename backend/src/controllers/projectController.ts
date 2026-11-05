@@ -8,7 +8,15 @@ function projectScope(request: Request) {
     throw new AppError(401, 'Authentication Required.', 'AUTH_REQUIRED');
   }
 
-  return request.user.role === 'MANAGER' ? request.user.id : undefined;
+  if (request.user.role === 'MANAGER') {
+    return { managerId: request.user.id };
+  }
+
+  if (request.user.role === 'EMPLOYEE') {
+    return { employeeId: request.user.id };
+  }
+
+  return undefined;
 }
 
 function managerId(request: Request) {

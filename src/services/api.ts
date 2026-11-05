@@ -55,6 +55,7 @@ type CreateTaskPayload = {
   sprint: string;
   estimatedHours: number;
   priority: number;
+  complexity: number;
 };
 
 export type CreateProjectPayload = {
@@ -120,11 +121,18 @@ export function getCurrentUser<T>() {
   return apiRequest<T>('/auth/me');
 }
 
+export function updateCurrentUser<T>(payload: { skills: string[] }) {
+  return apiRequest<T>('/auth/me', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function getDepartments<T>() {
   return apiRequest<T>('/departments');
 }
 
-export function getEmployees<T>() {
+export function getEmployeeList<T>() {
   return apiRequest<T>('/employees');
 }
 
@@ -134,6 +142,154 @@ export function getManagers<T>() {
 
 export function getTasks<T>() {
   return apiRequest<T>('/tasks');
+}
+
+export function getReviewTasks<T>() {
+  return apiRequest<T>('/tasks/review');
+}
+
+export function updateReviewTask<T>(taskId: string, payload: {
+  title: string;
+  description: string;
+  reviewComment: string;
+  userId: string;
+}) {
+  return apiRequest<T>(`/tasks/${taskId}/review`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export type BurnoutAnalytics = {
+  highBurnoutMembers: number;
+  averageWeeklyOvertime: number;
+  teamWellBeingScore: number;
+  sustainedHighLoadMembers: number;
+  overdueCompletedTasks: number;
+  overloadedTaskMembers: number;
+  monitoredMembers: number;
+  riskStatusCounts: {
+    high: number;
+    elevated: number;
+    healthy: number;
+  };
+};
+
+export type BurnoutMember = {
+  id: string;
+    initials: string;
+    name: string;
+    role: string;
+    squad: string;
+    risk: string;
+    riskLevel: 'critical' | 'high' | 'elevated' | 'healthy';
+    message: string;
+    metrics: {
+      title: string;
+      value: string;
+      detail: string;
+      valueClass: string;
+      progressClass?: string;
+    }[];
+    action1: string;
+    action2: string;
+    action1Icon?: 'calendar' | 'users' | 'eye';
+    action1Type: 'red' | 'blue' | 'dark' | 'green-dark';
+    healthy?: boolean;
+    monitored?: boolean;
+    monitoringStatus?: 'MONITORING' | 'ELEVATED' | 'HIGH' | 'CRITICAL';
+};
+
+export function getBurnoutAnalytics(filters: {
+  department?: string;
+  riskStatus?: string;
+} = {}) {
+  const query = new URLSearchParams();
+  if (filters.department) query.set('department', filters.department);
+  if (filters.riskStatus) query.set('riskStatus', filters.riskStatus);
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+
+  return apiRequest<{ analytics: BurnoutAnalytics }>(
+    `/burnout/analytics${suffix}`
+  );
+}
+
+export function getBurnoutMembers(filters: {
+  department?: string;
+  riskStatus?: string;
+} = {}) {
+  const query = new URLSearchParams();
+  if (filters.department) query.set('department', filters.department);
+  if (filters.riskStatus) query.set('riskStatus', filters.riskStatus);
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+
+  return apiRequest<{ members: BurnoutMember[]; monitoredMembers: number }>(
+    `/burnout/members${suffix}`,
+  );
+}
+
+export type LoadMonitoringResponse = {
+  monitored: boolean;
+  status: 'MONITORING' | 'ELEVATED' | 'HIGH' | 'CRITICAL';
+  startedAt?: string;
+  workload?: {
+    capacity: number;
+    estimatedHours: number;
+    activeTaskCount: number;
+    overdueTaskCount: number;
+    status: 'MONITORING' | 'ELEVATED' | 'HIGH' | 'CRITICAL';
+  };
+};
+
+export function startLoadMonitoring(employeeId: string) {
+  return apiRequest<LoadMonitoringResponse>(`/monitoring/${employeeId}`, {
+    method: 'POST',
+  });
+}
+
+export function stopLoadMonitoring(employeeId: string) {
+  return apiRequest<LoadMonitoringResponse>(`/monitoring/${employeeId}`, {
+    method: 'DELETE',
+  });
+}
+
+export function getLoadMonitoring(employeeId: string) {
+  return apiRequest<LoadMonitoringResponse>(`/monitoring/${employeeId}`);
+}
+
+export type NotificationItem = {
+  id: string;
+  type: string;
+  message: string;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export function getNotifications<T = { notifications: NotificationItem[] }>() {
+  return apiRequest<T>('/notifications');
+}
+
+export function getTaskWebSocketUrl() {
+  const apiUrl = new URL(API_URL);
+  apiUrl.protocol = apiUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+  apiUrl.pathname = '/ws/tasks';
+  apiUrl.search = '';
+
+  const token = getAuthToken();
+  if (token) apiUrl.searchParams.set('token', token);
+
+  return apiUrl.toString();
+}
+
+export function updateTaskStatus<T>(
+  taskId: string,
+  status: 'TODO' | 'IN_PROGRESS' | 'PAUSED' | 'UNDER_REVIEW' | 'DONE',
+  comment?: string
+) {
+  return apiRequest<T>(`/tasks/${taskId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, ...(comment !== undefined ? { comment } : {}) }),
+  });
 }
 
 export function getProjects<T>() {
@@ -151,6 +307,18 @@ export function getAllocation<T>() {
   return apiRequest<T>('/allocation');
 }
 
+export function getAllocationWebSocketUrl() {
+  const apiUrl = new URL(API_URL);
+  apiUrl.protocol = apiUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+  apiUrl.pathname = '/ws/allocation';
+  apiUrl.search = '';
+
+  const token = getAuthToken();
+  if (token) apiUrl.searchParams.set('token', token);
+
+  return apiUrl.toString();
+}
+
 export function createTask<T = unknown>(payload: CreateTaskPayload) {
   return apiRequest<T>('/allocation/tasks', {
     method: 'POST',
@@ -162,5 +330,12 @@ export function assignTask(taskId: string, userId: string) {
   return apiRequest(`/allocation/tasks/${taskId}/assign`, {
     method: 'POST',
     body: JSON.stringify({ userId }),
+  });
+}
+
+export function autoAssignTasks<T>(options: { taskIds?: string[]; dryRun?: boolean } = {}) {
+  return apiRequest<T>('/allocation/auto-assign', {
+    method: 'POST',
+    body: JSON.stringify(options),
   });
 }

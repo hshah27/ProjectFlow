@@ -4,12 +4,15 @@ import { LoginPage } from './pages/Login';
 import { RolePage, SignupPage, SuccessPage } from './pages/SignUp';
 import { EmployeeDashboard } from './pages/EmployeeDashboard';
 import { ManagerDashboard } from './pages/ManagerDashboard';
-import { MTaskAllocation } from './pages/TaskAllocation';
+import { MTaskAllocation } from './pages/TeamWorkload';
 import { MAssignTask } from './pages/AssignTask';
 import { BurnoutDetection } from './pages/BurnoutDetection';
 import { ProfilePage } from './pages/Profile';
 import { NewProject } from './pages/NewProject';
 import { Projects } from './pages/ProjectList';
+import { ProjectTimeline } from './pages/ProjectTimeline';
+import { EmployeeTasks } from './pages/EmployeeTasks';
+import { ReviewTasks } from './pages/ReviewTasks';
 
 export default function App() {
 	return (
@@ -77,17 +80,31 @@ export default function App() {
 			/>
 
 			<Route
+				path="/employee/project-timeline"
+				element={<ProjectTimeline />}
+			/>
+
+			<Route
+				path="/employee/tasks"
+				element={<EmployeeTasks />}
+			/>
+
+			<Route
 				path="/manager-dashboard"
 				element={<ManagerDashboard />}
 			/>
 
 			<Route
-				path="/manager/task-allocation"
+				path="/manager/team-workload"
 				element={<MTaskAllocation />}
+			/>
+			<Route
+				path="/manager/review-tasks"
+				element={<ReviewTasks />}
 			/>
 
 			<Route
-				path="/manager/task-allocation/assign"
+				path="/manager/team-workload/assigntask"
 				element={<MAssignTask />}
 			/>
 

@@ -1,0 +1,181 @@
+{
+  "REST API": [
+    "rest",
+    "endpoint",
+    "endpoints",
+    "api",
+    "webhook",
+    "webhooks",
+    "http"
+  ],
+  "JavaScript": [
+    "javascript",
+    "js",
+    "typescript",
+    "frontend logic",
+    "dom",
+    "event handler"
+  ],
+  "SQL": [
+    "sql",
+    "query",
+    "queries",
+    "index",
+    "indexes",
+    "join",
+    "joins",
+    "postgres",
+    "postgresql",
+    "stored procedure"
+  ],
+  "NoSQL": [
+    "nosql",
+    "mongodb",
+    "document store",
+    "redis",
+    "cache",
+    "caching",
+    "key-value"
+  ],
+  "Debugging": [
+    "debug",
+    "bug",
+    "bugs",
+    "fix",
+    "defect",
+    "regression",
+    "crash"
+  ],
+  "Troubleshooting": [
+    "troubleshoot",
+    "incident",
+    "outage",
+    "root cause",
+    "diagnose",
+    "investigate"
+  ],
+  "HTML": [
+    "html",
+    "markup",
+    "semantic",
+    "accessibility",
+    "aria"
+  ],
+  "CSS": [
+    "css",
+    "styling",
+    "stylesheet",
+    "layout",
+    "theme",
+    "tailwind",
+    "animation"
+  ],
+  "React": [
+    "react",
+    "component",
+    "components",
+    "hook",
+    "hooks",
+    "jsx",
+    "state management",
+    "ui"
+  ],
+  "Responsive Design": [
+    "responsive",
+    "mobile",
+    "breakpoint",
+    "breakpoints",
+    "tablet",
+    "viewport"
+  ],
+  "Node.js": [
+    "node",
+    "node.js",
+    "express",
+    "server-side",
+    "middleware",
+    "backend service"
+  ],
+  "Database Design": [
+    "schema",
+    "normalization",
+    "migration",
+    "migrations",
+    "erd",
+    "database design",
+    "partitioning"
+  ],
+  "Data Modeling": [
+    "data model",
+    "data modeling",
+    "entity",
+    "entities",
+    "dimensional",
+    "warehouse",
+    "etl"
+  ],
+  "Test Planning": [
+    "test plan",
+    "test strategy",
+    "test cases",
+    "coverage",
+    "acceptance criteria",
+    "regression suite"
+  ],
+  "Manual Testing": [
+    "manual test",
+    "exploratory",
+    "smoke test",
+    "uat",
+    "sanity",
+    "usability test"
+  ],
+  "Automation Testing": [
+    "automation",
+    "automated",
+    "playwright",
+    "selenium",
+    "cypress",
+    "e2e",
+    "end-to-end",
+    "jest"
+  ],
+  "CI/CD": [
+    "ci/cd",
+    "pipeline",
+    "pipelines",
+    "deployment",
+    "deploy",
+    "release automation",
+    "github actions",
+    "build server"
+  ],
+  "Docker": [
+    "docker",
+    "container",
+    "containers",
+    "kubernetes",
+    "k8s",
+    "helm"
+  ],
+  "Cloud Platforms": [
+    "cloud",
+    "aws",
+    "azure",
+    "gcp",
+    "terraform",
+    "infrastructure",
+    "autoscaling",
+    "load balancer"
+  ],
+  "Monitoring": [
+    "monitoring",
+    "alert",
+    "alerts",
+    "metrics",
+    "logging",
+    "observability",
+    "grafana",
+    "prometheus"
+  ]
+}

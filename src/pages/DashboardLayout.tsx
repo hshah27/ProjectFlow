@@ -1,8 +1,6 @@
 import {
 	CircleHelp,
-	FolderKanban,
 	LayoutDashboard,
-	LogOut,
 	Plus,
 	TrendingUp,
 	Users,
@@ -22,7 +20,6 @@ type Role = 'employee' | 'manager';
 
 const navItems = [
 	['Overview', LayoutDashboard],
-	['Projects', FolderKanban],
 	['Project Timeline', TrendingUp],
 	['Team Workload', Users],
 	['Burnout Detection', Zap],
@@ -42,12 +39,8 @@ function Sidebar({ role }: { role: Role }) {
 					nav('/manager-dashboard');
 					break;
 
-				case 'Projects':
-					nav('/manager/projects');
-					break;
-
 				case 'Team Workload':
-					nav('/manager/task-allocation');
+					nav('/manager/team-workload');
 					break;
 
 				case 'Burnout Detection':
@@ -93,19 +86,12 @@ function Sidebar({ role }: { role: Role }) {
 			}
 
 			if (
-				label === 'Projects' &&
-				location.pathname === '/manager/projects'
-			) {
-				return true;
-			}
-
-			if (
 				label === 'Team Workload' &&
 				(
 					location.pathname ===
-						'/manager/task-allocation' ||
+						'/manager/team-workload' ||
 					location.pathname ===
-						'/manager/task-allocation/assign'
+						'/manager/team-workload/assigntask'
 				)
 			) {
 				return true;
@@ -199,15 +185,6 @@ function Sidebar({ role }: { role: Role }) {
 					</button>
 				)}
 
-				<button
-					type="button"
-					onClick={() =>
-						nav(`/${role}/login`)
-					}
-				>
-					<LogOut />
-					Logout
-				</button>
 			</div>
 		</aside>
 	);
