@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { getNotifications, getStoredUser, type NotificationItem } from '../services/api';
+import { Brand } from './Brand';
 
 type NavbarTab = 'dashboard' | 'projects' | 'team' | 'reports';
 type NavbarRole = 'employee' | 'manager';
@@ -61,8 +62,9 @@ export function AppNavbar({ active, role }: AppNavbarProps) {
           type="button"
           className="pf-allocation-header-brand"
           onClick={() => navigate(dashboardPath)}
+          aria-label="Go to dashboard"
         >
-          ProjectFlow
+          <Brand compact />
         </button>
 
         <nav className="pf-allocation-header-nav" aria-label="Primary navigation">

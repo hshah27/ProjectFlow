@@ -22,6 +22,7 @@ import {
   getAllocationWebSocketUrl,
 } from "../services/api";
 import { AppNavbar } from "../components/AppNavbar";
+import { Brand } from "../components/Brand";
 import { complexityLabel } from "../utils/taskLabels";
 
 type MemberStatus = "Overloaded" | "Optimal" | "Available";
@@ -202,52 +203,7 @@ function Sidebar() {
     <aside className="pf-allocation-sidebar pf-allocation-animated-sidebar">
       <div className="pf-allocation-sidebar-top">
         <div className="pf-allocation-brand">
-          <div className="pf-allocation-brand-mark">
-            <svg
-              viewBox="0 0 32 32"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                d="M16 2.5L27.5 9.14V12L16 5.36L4.5 12V9.14L16 2.5Z"
-                fill="#34d399"
-              />
-              <path
-                d="M4.5 12V22.86L7.5 24.59V13.73L16 18.64V15.78L4.5 12Z"
-                fill="#059669"
-              />
-              <path
-                d="M27.5 12V22.86L24.5 24.59V13.73L16 18.64V15.78L27.5 12Z"
-                fill="#10b981"
-              />
-              <path
-                d="M7.5 24.59L16 29.5L24.5 24.59V21.73L16 26.64L7.5 21.73V24.59Z"
-                fill="#34d399"
-              />
-              <path
-                d="M16 10L21.5 13.18L16 16.36L10.5 13.18L16 10Z"
-                fill="#6ee7b7"
-              />
-              <path
-                d="M10.5 13.18L16 16.36V22.73L10.5 19.55V13.18Z"
-                fill="#059669"
-              />
-              <path
-                d="M21.5 13.18L16 16.36V22.73L21.5 19.55V13.18Z"
-                fill="#00e599"
-              />
-            </svg>
-          </div>
-
-          <div>
-            <div className="pf-allocation-brand-title">
-              ProjectFlow
-            </div>
-
-            <div className="pf-allocation-brand-subtitle">
-            </div>
-          </div>
+          <Brand compact manager />
         </div>
 
         <nav className="pf-allocation-sidebar-nav">

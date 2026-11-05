@@ -16,6 +16,7 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 
 import { AppNavbar } from "../components/AppNavbar";
+import { Brand } from "../components/Brand";
 import { getUserName } from "./DashboardLayout";
 import { getTasks } from "../services/api";
 
@@ -180,12 +181,7 @@ function EmployeeDashboardSidebar() {
   return (
     <aside className="manager-sidebar manager-animated-sidebar">
       <div className="manager-sidebar-brand manager-animated-brand">
-        <div className="manager-brand-icon manager-brand-icon-animated">
-          <span aria-hidden="true">◇</span>
-        </div>
-        <div className="manager-brand-text">
-          <div className="manager-brand-name">ProjectFlow</div>
-        </div>
+        <Brand compact manager />
       </div>
 
       <nav className="manager-sidebar-nav" aria-label="Employee navigation">

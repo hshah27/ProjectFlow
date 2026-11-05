@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { AppNavbar } from "../components/AppNavbar";
+import { Brand } from "../components/Brand";
 import { getAllocation, getTasks } from "../services/api";
 
 /* =========================================================
@@ -104,13 +105,7 @@ function Sidebar() {
   return (
     <aside className="manager-sidebar manager-animated-sidebar">
       <div className="manager-sidebar-brand manager-animated-brand">
-        <div className="manager-brand-icon manager-brand-icon-animated">
-          <span>◇</span>
-        </div>
-
-        <div className="manager-brand-text">
-          <div className="manager-brand-name">ProjectFlow</div>
-        </div>
+        <Brand compact manager />
       </div>
 
       <nav className="manager-sidebar-nav">

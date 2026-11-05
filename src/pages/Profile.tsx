@@ -14,6 +14,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AppNavbar } from '../components/AppNavbar';
+import { Brand } from '../components/Brand';
 
 import { clearAuth, getAuthToken, getCurrentUser, getStoredUser, updateCurrentUser } from '../services/api';
 import { Role } from '../types/auth';
@@ -190,10 +191,7 @@ export function ProfilePage() {
         }`}
       >
         <div className="profile-sidebar-brand">
-          <div className="profile-brand-name">
-            ProjectFlow
-          </div>
-
+          <Brand compact manager />
         </div>
 
         <nav className="profile-sidebar-nav">
