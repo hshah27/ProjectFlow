@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 
 import { AppError } from '../errors.js';
 import { notifyAllocationChanged } from '../realtime/allocationSocket.js';
+import { notifyTasksChanged } from '../realtime/taskSocket.js';
 import { autoAssignSchema, autoAssignTasks } from '../services/autoAllocationService.js';
 
 export async function autoAssignController(request: Request, response: Response) {
@@ -17,5 +18,6 @@ export async function autoAssignController(request: Request, response: Response)
   const managerId = request.user.id;
   const result = await autoAssignTasks(managerId, parsed.data);
   if (result.applied && result.suggestions.length) notifyAllocationChanged(managerId);
+  for (const suggestion of result.suggestions) notifyTasksChanged(suggestion.userId);
   response.json(result);
 }

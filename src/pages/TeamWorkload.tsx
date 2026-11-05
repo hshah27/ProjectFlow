@@ -1,6 +1,4 @@
 import {
-  Check,
-  ChevronDown,
   Download,
   HeartPulse,
   LayoutDashboard,
@@ -46,6 +44,8 @@ type AllocationTask = {
   project: string;
   startDate: string | null;
   endDate: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
   dueDate: string | null;
 };
 
@@ -125,30 +125,6 @@ type AutoAssignResponse = {
   skipped: Array<{ taskId: string; taskTitle: string; reason: string }>;
 };
 
-const demoQueue = [
-  {
-    task: "Stripe Billing Portal Webhooks",
-    priority: "High Priority",
-    hours: "12h",
-    department: "Backend",
-    options: ["Alex Rivera", "Jamie Lin", "Marcus Vance", "Sophia Chen"],
-  },
-  {
-    task: "User Profile Modal Dialog",
-    priority: "Med Priority",
-    hours: "6h",
-    department: "UI/Frontend",
-    options: ["Alex Rivera", "Jamie Lin", "Sophia Chen", "Liam Davis"],
-  },
-  {
-    task: "Security Audit NPM Patches",
-    priority: "Urgent",
-    hours: "8h",
-    department: "DevOps / QA",
-    options: ["Marcus Vance", "Sophia Chen", "Liam Davis"],
-  },
-];
-
 const statusFilters: Array<MemberStatus | "All"> = [
   "All",
   "Overloaded",
@@ -176,6 +152,7 @@ function getTaskToneClass(tone: TaskTone) {
 const taskStatusLabels: Record<string, string> = {
   TODO: "To do",
   IN_PROGRESS: "In progress",
+  UNDER_REVIEW: "Under review",
   DONE: "Done",
 };
 
@@ -203,6 +180,19 @@ function formatTaskDate(value: string | null | undefined) {
     day: "numeric",
     month: "short",
     year: "numeric",
+  });
+}
+
+function formatTaskDateTime(value: string | null | undefined) {
+  if (!value) return "Not recorded";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not recorded";
+  return date.toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
 }
 
@@ -378,7 +368,7 @@ function KPISection({ metrics }: { metrics: AllocationMetrics }) {
       />
 
       <MetricCard
-        label="TEAM VELOCITY"
+        label="PROJECT VELOCITY"
         value={`${metrics.velocity}%`}
         suffix="of sprint target"
         badge={metrics.velocity >= 80 ? "Ahead of Forecast" : "Needs Attention"}
@@ -685,6 +675,16 @@ function MemberCard({ member }: { member: Member }) {
                   <dt>Due date</dt>
                   <dd>{formatTaskDate(selectedTask.dueDate)}</dd>
                 </div>
+
+                <div>
+                  <dt>Started</dt>
+                  <dd>{formatTaskDateTime(selectedTask.startedAt)}</dd>
+                </div>
+
+                <div>
+                  <dt>Completed</dt>
+                  <dd>{formatTaskDateTime(selectedTask.completedAt)}</dd>
+                </div>
               </dl>
 
               <div className="pf-task-detail-description">
@@ -943,112 +943,6 @@ function AutoAssignPanel({
   );
 }
 
-function UnassignedQueue({
-  queue,
-  onAssigned,
-}: {
-  queue: QueueTask[];
-  onAssigned: () => Promise<void>;
-}) {
-  const [assigned, setAssigned] = useState<
-    Record<string, string>
-  >({});
-  const [assigningTask, setAssigningTask] = useState<string | null>(null);
-
-  const assign = async (taskId: string, userId: string) => {
-    if (!userId) return;
-    setAssigningTask(taskId);
-    try {
-      await assignTask(taskId, userId);
-      const selectedMember = queue
-        .flatMap((item) => item.options)
-        .find((option) => option.id === userId);
-      setAssigned((current) => ({
-        ...current,
-        [taskId]: selectedMember?.name ?? userId,
-      }));
-      await onAssigned();
-    } finally {
-      setAssigningTask(null);
-    }
-  };
-
-  return (
-    <article className="pf-allocation-side-card pf-allocation-animated-side-card">
-      <div className="pf-allocation-side-card-heading">
-        <div>
-          <span className="pf-allocation-queue-icon">
-            <Users />
-          </span>
-
-          <h2>Unassigned Queue</h2>
-        </div>
-
-        <span className="pf-allocation-pending-count">
-          {queue.length} Pending
-        </span>
-      </div>
-
-      <div className="pf-allocation-queue-list">
-        {queue.map((item) => (
-          <div
-            className="pf-allocation-queue-item pf-allocation-animated-queue-item"
-            key={item.id}
-          >
-            <div className="pf-allocation-queue-item-top">
-              <h3>{item.task}</h3>
-
-              <span
-                className={`queue-priority queue-${item.priority
-                  .toLowerCase()
-                  .replace(" ", "-")}`}
-              >
-                {item.priority}
-              </span>
-            </div>
-
-            <p>
-              Est: <strong>{item.hours}</strong> •{" "}
-              {item.department}
-            </p>
-
-            <div className="pf-allocation-select-wrapper">
-              <select
-                value={assigned[item.id] ?? ""}
-                onChange={(event) => void assign(item.id, event.target.value)}
-                disabled={assigningTask === item.id}
-                aria-label={`Assign ${item.task}`}
-              >
-                <option value="">
-                  Assign to member...
-                </option>
-
-                {item.options.map((option) => (
-                  <option
-                    key={option.id}
-                    value={option.id}
-                  >
-                    {option.name}
-                  </option>
-                ))}
-              </select>
-
-              <ChevronDown />
-            </div>
-
-            {assigned[item.id] && (
-              <div className="pf-allocation-assignment-confirmed pf-allocation-assignment-animation">
-                <Check />
-                Assigned to {assigned[item.id]}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </article>
-  );
-}
-
 export function MTaskAllocation() {
   const navigate = useNavigate();
 
@@ -1190,7 +1084,7 @@ export function MTaskAllocation() {
                 type="button"
                 className="pf-allocation-heading-action pf-allocation-heading-action-primary"
                 onClick={() =>
-                  navigate("/manager/task-allocation/assign")
+                  navigate("/manager/team-workload/assigntask")
                 }
               >
                 <Plus />
@@ -1265,10 +1159,6 @@ export function MTaskAllocation() {
               <AutoAssignPanel
                 queueCount={allocation?.queue.length ?? 0}
                 onApplied={loadAllocation}
-              />
-              <UnassignedQueue
-                queue={allocation?.queue ?? []}
-                onAssigned={loadAllocation}
               />
             </aside>
           </div>

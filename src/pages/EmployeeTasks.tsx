@@ -1,10 +1,12 @@
+import { X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AppNavbar } from "../components/AppNavbar";
 import { EmployeeSidebar } from "./EmployeeDashboard";
-import { getTasks, updateTaskStatus } from "../services/api";
+import { getTaskWebSocketUrl, getTasks, updateTaskStatus } from "../services/api";
 
-type Status = "In Progress" | "Under Review" | "Completed" | "Backlog";
-type TaskSection = "today" | "week" | "backlog";
+type Status = "In Progress" | "Paused" | "Under Review" | "Completed" | "Backlog";
+type TaskSection = "today" | "week" | "inProgress" | "backlog";
 type Priority = "High" | "Medium" | "Low";
 type Task = {
   id: string;
@@ -14,9 +16,18 @@ type Task = {
   estimate: string;
   logged?: string;
   start?: string;
+  startDate: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  focusTimeSeconds: number;
+  focusStartedAt: string | null;
   due?: string;
   dueDate: string | null;
   status: Status;
+  reviewComment: string | null;
+  description: string | null;
+  complexity: number;
+  endDate: string | null;
   section: TaskSection;
   progress?: number;
   blocker?: boolean;
@@ -29,11 +40,19 @@ type ApiTask = {
   title: string;
   department: string | null;
   sprint: string | null;
-  status: "TODO" | "IN_PROGRESS" | "DONE";
+  status: "TODO" | "IN_PROGRESS" | "PAUSED" | "UNDER_REVIEW" | "DONE";
+  reviewComment: string | null;
   priority: number;
   estimatedHours: number;
   startDate: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  focusTimeSeconds: number;
+  focusStartedAt: string | null;
   dueDate: string | null;
+  description: string | null;
+  complexity: number;
+  endDate: string | null;
   project: { name: string };
 };
 
@@ -49,16 +68,20 @@ function mapPriority(priority: number): Priority {
 
 function mapStatus(status: ApiTask["status"]): Status {
   if (status === "DONE") return "Completed";
+  if (status === "UNDER_REVIEW") return "Under Review";
   if (status === "IN_PROGRESS") return "In Progress";
+  if (status === "PAUSED") return "Paused";
   return "Backlog";
 }
 
 function mapSection(task: ApiTask): TaskSection {
-  if (task.status === "TODO") return "backlog";
-
   if (task.dueDate && new Date(task.dueDate).toDateString() === new Date().toDateString()) {
     return "today";
   }
+
+  if (task.status === "IN_PROGRESS" || task.status === "PAUSED") return "inProgress";
+  if (isDueWithinUpcomingWeek(task.dueDate)) return "week";
+  if (task.status === "TODO") return "backlog";
 
   return "week";
 }
@@ -66,10 +89,11 @@ function mapSection(task: ApiTask): TaskSection {
 function formatDate(dateString: string | null, prefix: string) {
   if (!dateString) return undefined;
 
-  return `${prefix} ${new Intl.DateTimeFormat(undefined, {
+  const formatted = new Intl.DateTimeFormat(undefined, {
     month: "short",
     day: "numeric",
-  }).format(new Date(dateString))}`;
+  }).format(new Date(dateString));
+  return prefix ? `${prefix} ${formatted}` : formatted;
 }
 
 function formatDueDate(dueDate: string | null) {
@@ -81,6 +105,35 @@ function formatDueDate(dueDate: string | null) {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(dueDate))}`;
+}
+
+function formatActualDuration(startedAt: string | null, completedAt: string | null) {
+  if (!startedAt) return undefined;
+  const end = completedAt ? new Date(completedAt) : new Date();
+  const start = new Date(startedAt);
+  const minutes = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000));
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return hours ? `${hours}h ${remainingMinutes}m` : `${remainingMinutes}m`;
+}
+
+function formatFocusDuration(seconds: number, startedAt: string | null, now = Date.now()) {
+  const activeSeconds = startedAt ? Math.max(0, Math.round((now - new Date(startedAt).getTime()) / 1000)) : 0;
+  const totalMinutes = Math.floor((seconds + activeSeconds) / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+function formatFocusClock(seconds: number, startedAt: string | null, now = Date.now()) {
+  const activeSeconds = startedAt ? Math.max(0, Math.round((now - new Date(startedAt).getTime()) / 1000)) : 0;
+  const totalSeconds = seconds + activeSeconds;
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const remainingSeconds = totalSeconds % 60;
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`
+    : `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
 function isDueWithinUpcomingWeek(dueDate: string | null) {
@@ -104,12 +157,36 @@ function mapTask(task: ApiTask): Task {
     priority: mapPriority(task.priority),
     team: [task.project.name, task.department, task.sprint].filter(Boolean).join(" • "),
     estimate: `${task.estimatedHours}h`,
+    logged: formatActualDuration(task.startedAt, task.completedAt),
     start: formatDate(task.startDate, "Start"),
+    startDate: task.startDate,
+    startedAt: task.startedAt,
+    completedAt: task.completedAt,
+    focusTimeSeconds: task.focusTimeSeconds,
+    focusStartedAt: task.focusStartedAt,
     due: formatDueDate(task.dueDate),
     dueDate: task.dueDate,
     status: mapStatus(task.status),
+    reviewComment: task.reviewComment,
+    description: task.description,
+    complexity: task.complexity,
+    endDate: task.endDate,
     section: mapSection(task),
   };
+}
+
+function formatTaskDetailDate(value: string | null) {
+  if (!value) return "Not set";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not set";
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+function formatTaskDetailDateTime(value: string | null) {
+  if (!value) return "Not recorded";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not recorded";
+  return date.toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 const Icon = ({ children }: { children: ReactNode }) => (
@@ -118,15 +195,41 @@ const Icon = ({ children }: { children: ReactNode }) => (
 
 function TaskCard({
   task,
-  onFocus,
+  onStartTask,
+  onCompleteTask,
+  onReviewTask,
+  onPauseTask,
+  onSelectTask,
 }: {
   task: Task;
-  onFocus: (title: string) => void;
+  onStartTask: (task: Task) => void;
+  onCompleteTask: (task: Task) => void;
+  onReviewTask: (task: Task) => void;
+  onSelectTask: (task: Task) => void;
+  onPauseTask: (task: Task) => void;
 }) {
   const critical = task.section === "today" && task.priority === "High";
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const focusActive = task.status === "In Progress" && task.focusStartedAt !== null;
+  const focusPaused = task.status === "Paused";
+
+  useEffect(() => {
+    if (!focusActive) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [focusActive]);
 
   return (
-    <article className={`employee-task-card${critical ? " is-critical" : ""}`}>
+    <article
+      className={`employee-task-card${critical ? " is-critical" : ""}`}
+      onClick={() => onSelectTask(task)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") onSelectTask(task);
+      }}
+      role="button"
+      tabIndex={0}
+    >
       {critical && <span className="employee-task-accent" />}
       <div className="employee-task-row">
         <div className="employee-task-leading">
@@ -140,41 +243,51 @@ function TaskCard({
               <span className="employee-task-meta-separator">·</span>
               <span><Icon>schedule</Icon>Estimated: {task.estimate}{task.logged ? ` · Logged: ${task.logged}` : ""}</span>
               {task.start && <span>{task.start}</span>}
+              {task.startedAt && <span>Started {formatDate(task.startedAt, "")}</span>}
+              <span className={focusActive ? "employee-task-focus-status active" : focusPaused ? "employee-task-focus-status paused" : "employee-task-focus-status"}>
+                <Icon>{focusActive ? "center_focus_strong" : focusPaused ? "pause_circle" : "timer"}</Icon>
+                {focusActive ? "Focus mode active" : focusPaused ? "Focus paused" : `Focus logged: ${formatFocusDuration(task.focusTimeSeconds, null)}`}
+                {(focusActive || focusPaused) && ` · ${formatFocusClock(task.focusTimeSeconds, focusActive ? task.focusStartedAt : null, now)}`}
+              </span>
+              {task.completedAt && <span>Completed {formatDate(task.completedAt, "")}</span>}
               {task.due && <span className="employee-task-due">{task.due}</span>}
             </div>
           </div>
         </div>
-        {critical && (
-          <button className="employee-task-focus" type="button" onClick={() => onFocus(task.title)}><Icon>play_arrow</Icon>Focus</button>
-        )}
+        <div className="employee-task-actions">
+          <div className="employee-task-options" onClick={(event) => event.stopPropagation()}>
+            <button className="employee-task-more" type="button" aria-label={`Options for ${task.title}`} aria-expanded={optionsOpen} onClick={() => setOptionsOpen((open) => !open)}>
+                <Icon>more_vert</Icon>
+            </button>
+            {optionsOpen && (
+              <div className="employee-task-options-menu" role="menu">
+                  {task.status !== "Under Review" && task.status !== "Completed" && <button type="button" role="menuitem" onClick={() => {
+                      setOptionsOpen(false);
+                      if (task.status === "Backlog" || task.status === "Paused") onStartTask(task);
+                      else onCompleteTask(task);
+                    }}>
+                      <Icon>{task.status === "Backlog" ? "play_arrow" : task.status === "Paused" ? "play_arrow" : "check_circle"}</Icon>
+                      {task.status === "Backlog" ? "Start task" : task.status === "Paused" ? "Resume task" : "Task done"}
+                    </button>}
+                  {task.status === "In Progress" && <button type="button" role="menuitem" onClick={() => {
+                    setOptionsOpen(false);
+                    onPauseTask(task);
+                  }}><Icon>pause</Icon>Pause task</button>}
+                  <button type="button" role="menuitem" onClick={() => {
+                    setOptionsOpen(false);
+                    onReviewTask(task);
+                  }}>
+                    <Icon>rate_review</Icon>
+                    Mark for review
+                  </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
       {task.blocker && <div className="employee-task-ai-alert"><div><Icon>verified</Icon><strong>AI sync alert:</strong><span>Dependency blocker resolved by DevOps (PR #312 merged)</span></div><b>Ready for QA</b></div>}
       {task.progress !== undefined && <div className="employee-task-progress"><div><span>Progress</span><b>{task.progress}%</b></div><div className="employee-task-progress-track"><i style={{ width: `${task.progress}%` }} /></div></div>}
     </article>
-  );
-}
-
-function FocusTimer({ focusTask, onLog }: { focusTask: string; onLog: (timer: string) => void }) {
-  const [paused, setPaused] = useState(false);
-  const [seconds, setSeconds] = useState(5430);
-
-  useEffect(() => {
-    if (paused) return;
-    const timerId = window.setInterval(() => setSeconds((current) => current + 1), 1000);
-    return () => window.clearInterval(timerId);
-  }, [paused]);
-
-  const timer = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]
-    .map((value) => String(value).padStart(2, "0"))
-    .join(":");
-
-  return (
-    <section className="employee-task-widget">
-      <div className="employee-widget-heading"><span><i />Focus timer</span><small>{paused ? "Paused" : "Active"}</small></div>
-      <div className="employee-timer-box"><p>Currently tracking</p><b>{focusTask}</b><strong>{timer}</strong></div>
-      <div className="employee-timer-actions"><button className="employee-task-button secondary" type="button" onClick={() => setPaused((value) => !value)}><Icon>{paused ? "play_arrow" : "pause"}</Icon>{paused ? "Resume" : "Pause"}</button><button className="employee-task-button primary" type="button" onClick={() => onLog(timer)}><Icon>check_circle</Icon>Log time</button></div>
-      <div className="employee-daily-target"><div><span>Daily target</span><b>5.5h / 8.0h (68%)</b></div><div className="employee-kpi-track"><i className="blue-fill" style={{ width: "68%" }} /></div></div>
-    </section>
   );
 }
 
@@ -184,16 +297,35 @@ export function EmployeeTasks() {
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("All");
   const [search, setSearch] = useState("");
-  const [completedOpen, setCompletedOpen] = useState(true);
-  const [focusTask, setFocusTask] = useState("Update API Endpoint logic");
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const [priorityFilter, setPriorityFilter] = useState<Priority | "All">("All");
   const [notice, setNotice] = useState("");
+  const [taskToStart, setTaskToStart] = useState<Task | null>(null);
+  const [taskToComplete, setTaskToComplete] = useState<Task | null>(null);
+  const [taskToReview, setTaskToReview] = useState<Task | null>(null);
+  const [reviewComment, setReviewComment] = useState("");
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+
+  useEffect(() => {
+    if (!selectedTask) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedTask(null);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedTask]);
 
   useEffect(() => {
     let active = true;
+    let socket: WebSocket | undefined;
+    let reconnectTimer: number | undefined;
 
     const loadTasks = async () => {
       try {
@@ -212,7 +344,27 @@ export function EmployeeTasks() {
 
     return () => {
       active = false;
+      if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      socket?.close();
     };
+
+    function connect() {
+      if (!active) return;
+      socket = new WebSocket(getTaskWebSocketUrl());
+      socket.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data as string) as { type?: string };
+          if (message.type === "tasks.updated") void loadTasks();
+        } catch {
+          // Ignore malformed socket messages and keep the connection alive.
+        }
+      };
+      socket.onclose = () => {
+        if (active) reconnectTimer = window.setTimeout(connect, 3000);
+      };
+    }
+
+    connect();
   }, []);
 
   const filteredTasks = tasks.filter((task) => {
@@ -224,15 +376,29 @@ export function EmployeeTasks() {
 
   const startTask = async (id: string) => {
     const task = tasks.find((item) => item.id === id);
-    if (!task || task.status !== "Backlog") return;
+    if (!task || (task.status !== "Backlog" && task.status !== "Paused")) return;
     try {
-      await updateTaskStatus(id, "IN_PROGRESS");
+      const result = await updateTaskStatus<{ focusTimeSeconds: number; focusStartedAt: string | null }>(id, "IN_PROGRESS");
       setTasks((current) => current.map((item) => (
-        item.id === id ? { ...item, status: "In Progress", section: "week" } : item
+        item.id === id ? { ...item, status: "In Progress", section: "inProgress", focusTimeSeconds: result.focusTimeSeconds, focusStartedAt: result.focusStartedAt } : item
       )));
-      setNotice("Task started");
+      setNotice(task.status === "Paused" ? "Task resumed" : "Task started");
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to start task.");
+    }
+  };
+
+  const pauseTask = async (task: Task) => {
+    try {
+      const result = await updateTaskStatus<{ focusTimeSeconds: number; focusStartedAt: string | null }>(task.id, "PAUSED");
+      setTasks((current) => current.map((item) => (
+        item.id === task.id
+          ? { ...item, status: "Paused", focusTimeSeconds: result.focusTimeSeconds, focusStartedAt: result.focusStartedAt }
+          : item
+      )));
+      setNotice("Task paused");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to pause task.");
     }
   };
 
@@ -241,10 +407,10 @@ export function EmployeeTasks() {
     if (!task) return;
     const nextStatus = task.status === "Completed" ? "IN_PROGRESS" : "DONE";
     try {
-      await updateTaskStatus(id, nextStatus);
+      const result = await updateTaskStatus<{ focusTimeSeconds: number; focusStartedAt: string | null; completedAt: string | null }>(id, nextStatus);
       setTasks((current) => current.map((item) => (
         item.id === id
-          ? { ...item, status: nextStatus === "DONE" ? "Completed" : "In Progress", section: nextStatus === "DONE" ? item.section : (item.dueDate && new Date(item.dueDate).toDateString() === new Date().toDateString() ? "today" : "week") }
+          ? { ...item, status: nextStatus === "DONE" ? "Completed" : "In Progress", section: nextStatus === "DONE" ? item.section : (item.dueDate && new Date(item.dueDate).toDateString() === new Date().toDateString() ? "today" : "week"), focusTimeSeconds: result.focusTimeSeconds, focusStartedAt: result.focusStartedAt, completedAt: result.completedAt }
           : item
       )));
       setNotice(nextStatus === "DONE" ? "Task marked as completed" : "Task reopened");
@@ -253,24 +419,31 @@ export function EmployeeTasks() {
     }
   };
 
-  const toggleReview = async (task: Task) => {
-    const nextStatus = task.status === "Under Review" ? "IN_PROGRESS" : "IN_PROGRESS";
-    // For simplicity, move to In Progress if toggling from review, or keep as review - but API only takes specific statuses
-    // We'll move to IN_PROGRESS when toggling from Under Review, and to IN_PROGRESS isn't quite right; 
-    // better: if Under Review -> In Progress, else we don't have direct review status in backend enum? 
-    // Backend enum is TODO/IN_PROGRESS/DONE. Map accordingly.
-    const apiStatus = task.status === "Under Review" ? "IN_PROGRESS" : "IN_PROGRESS";
+  const markForReview = async (task: Task) => {
+    const apiStatus = "UNDER_REVIEW" as const;
     try {
-      await updateTaskStatus(task.id, apiStatus);
+      await updateTaskStatus(task.id, apiStatus, reviewComment);
       setTasks((current) => current.map((item) => (
         item.id === task.id
-          ? { ...item, status: task.status === "Under Review" ? "In Progress" : "In Progress" }
+          ? {
+              ...item,
+              status: "Under Review",
+              reviewComment,
+              section: "week",
+            }
           : item
       )));
-      setNotice(task.status === "Under Review" ? "Moved to In Progress" : "Updated");
+      setNotice("Task marked for review");
+      setTaskToReview(null);
+      setReviewComment("");
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to update task.");
     }
+  };
+
+  const openReview = (task: Task) => {
+    setReviewComment(task.reviewComment ?? "");
+    setTaskToReview(task);
   };
 
   const createTask = (event: FormEvent<HTMLFormElement>) => {
@@ -282,7 +455,16 @@ export function EmployeeTasks() {
       priority: "Medium",
       team: "Core App Squad",
       estimate: "2h",
+      startedAt: null,
+      completedAt: null,
+      focusTimeSeconds: 0,
+      focusStartedAt: null,
+      startDate: null,
+      reviewComment: null,
       dueDate: null,
+      description: null,
+      complexity: 3,
+      endDate: null,
       status: "Backlog",
       section: "backlog",
     }]);
@@ -297,7 +479,7 @@ export function EmployeeTasks() {
       <section className="employee-task-section" key={section}>
         <div className="employee-task-section-heading"><div><i className={section} />{title}</div><span>{items.length} {items.length === 1 ? "item" : "items"}</span></div>
         {items.length > 0 ? items.map((task) => (
-          <TaskCard key={task.id} task={task} onFocus={setFocusTask} />
+          <TaskCard key={task.id} task={task} onStartTask={setTaskToStart} onCompleteTask={setTaskToComplete} onReviewTask={openReview} onSelectTask={setSelectedTask} onPauseTask={pauseTask} />
         )) : <div className="employee-task-empty">No tasks in this section.</div>}
       </section>
     );
@@ -307,7 +489,6 @@ export function EmployeeTasks() {
   const completedCount = tasks.filter((task) => task.status === "Completed").length;
   const reviewCount = tasks.filter((task) => task.status === "Under Review").length;
   const backlogCount = tasks.filter((task) => task.status === "Backlog").length;
-  const completedTasks = tasks.filter((task) => task.status === "Completed");
   const dueTodayCount = tasks.filter((task) => task.section === "today").length;
   const upcomingDeadlines = tasks.filter((task) => task.status !== "Completed" && isDueWithinUpcomingWeek(task.dueDate));
   const upcomingDeadlineCount = upcomingDeadlines.length;
@@ -364,16 +545,19 @@ export function EmployeeTasks() {
                   <label className="employee-task-search"><Icon>search</Icon><input aria-label="Search tasks" placeholder="Search tasks, teams..." value={search} onChange={(event) => setSearch(event.target.value)} /></label>
                 </div>
                 {tab === "Completed" ? (
-                  <section className="employee-task-section"><div className="employee-task-section-heading"><div><i className="completed" />COMPLETED TASKS</div><span>{filteredTasks.length} {filteredTasks.length === 1 ? "item" : "items"}</span></div>{filteredTasks.length ? filteredTasks.map((task) => <TaskCard key={task.id} task={task} onFocus={setFocusTask} />) : <div className="employee-task-empty">No completed tasks match these filters.</div>}</section>
+                  <section className="employee-task-section"><div className="employee-task-section-heading"><div><i className="completed" />COMPLETED TASKS</div><span>{filteredTasks.length} {filteredTasks.length === 1 ? "item" : "items"}</span></div>{filteredTasks.length ? filteredTasks.map((task) => <TaskCard key={task.id} task={task} onStartTask={setTaskToStart} onCompleteTask={setTaskToComplete} onReviewTask={openReview} onSelectTask={setSelectedTask} onPauseTask={pauseTask} />) : <div className="employee-task-empty">No completed tasks match these filters.</div>}</section>
+                ) : tab === "Under Review" ? (
+                  renderSection("UNDER REVIEW", "week", filteredTasks)
+                ) : tab === "Backlog" ? (
+                  renderSection("BACKLOG", "backlog", filteredTasks)
+                ) : tab === "In Progress" ? (
+                  renderSection("IN PROGRESS", "inProgress", filteredTasks.filter((task) => task.section === "inProgress"))
                 ) : <>
                   {renderSection("DUE TODAY · HIGH PRIORITY", "today", filteredTasks.filter((task) => task.section === "today"))}
-                  {renderSection("THIS WEEK · IN PROGRESS", "week", filteredTasks.filter((task) => task.section === "week"))}
+                  {renderSection("THIS WEEK", "week", filteredTasks.filter((task) => task.section === "week"))}
+                  {renderSection("IN PROGRESS", "inProgress", filteredTasks.filter((task) => task.section === "inProgress"))}
                   {filteredTasks.some((task) => task.section === "backlog") && renderSection("BACKLOG", "backlog", filteredTasks.filter((task) => task.section === "backlog"))}
                 </>}
-                <section className="employee-completed-panel">
-                  <button className="employee-completed-toggle" type="button" aria-expanded={completedOpen} onClick={() => setCompletedOpen((open) => !open)}><span><Icon>check_circle</Icon><b>Completed recently</b><small>{completedCount}</small></span><Icon>{completedOpen ? "expand_less" : "expand_more"}</Icon></button>
-                  {completedOpen && <div className="employee-completed-list">{completedTasks.slice(0, 3).map((task) => <div className="employee-completed-item" key={task.id}><span><Icon>done</Icon><s>{task.title}</s></span><time>Completed</time></div>)}</div>}
-                </section>
               </div>
 
             </section>
@@ -381,6 +565,44 @@ export function EmployeeTasks() {
         </main>
       </div>
 
+      {selectedTask && createPortal(
+        <div className="pf-task-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedTask(null); }}>
+          <section className="pf-task-detail-dialog" role="dialog" aria-modal="true" aria-labelledby={`employee-task-detail-${selectedTask.id}`}>
+            <div className="pf-task-detail-heading">
+              <div className="pf-task-detail-title">
+                <span className={`pf-allocation-task-dot task-dot-${selectedTask.priority === "High" ? "red" : selectedTask.priority === "Medium" ? "amber" : selectedTask.status === "Completed" ? "green" : "muted"}`} />
+                <div>
+                  <p>{selectedTask.team}</p>
+                  <h2 id={`employee-task-detail-${selectedTask.id}`}>{selectedTask.title}</h2>
+                </div>
+              </div>
+              <button type="button" aria-label="Close task details" onClick={() => setSelectedTask(null)} autoFocus><X /></button>
+            </div>
+            <div className="pf-task-detail-badges">
+              <span className={`pf-task-detail-badge pf-task-detail-status-${selectedTask.status.toLowerCase().replace(/ /g, "-")}`}>{selectedTask.status}</span>
+              <span className="pf-task-detail-badge pf-task-detail-priority">{selectedTask.priority} Priority</span>
+              <span className="pf-task-detail-badge pf-task-detail-hours">{selectedTask.estimate} estimated</span>
+            </div>
+            <dl className="pf-task-detail-meta">
+              <div><dt>Complexity</dt><dd>{selectedTask.complexity} complexity</dd></div>
+              <div><dt>Sprint / department</dt><dd>{selectedTask.team}</dd></div>
+              <div><dt>Start date</dt><dd>{formatTaskDetailDate(selectedTask.startDate)}</dd></div>
+              <div><dt>Due date</dt><dd>{formatTaskDetailDate(selectedTask.dueDate)}</dd></div>
+              <div><dt>Started</dt><dd>{formatTaskDetailDateTime(selectedTask.startedAt)}</dd></div>
+              <div><dt>Completed</dt><dd>{formatTaskDetailDateTime(selectedTask.completedAt)}</dd></div>
+            </dl>
+            <div className="pf-task-detail-description">
+              <h3>Description</h3>
+              <p>{selectedTask.description || "No description has been added for this task yet."}</p>
+            </div>
+            <div className="pf-task-detail-footer">
+              <div><small>Focus time: </small><strong>{formatFocusDuration(selectedTask.focusTimeSeconds, selectedTask.focusStartedAt)}</strong></div>
+              <button type="button" className="pf-task-detail-close" onClick={() => setSelectedTask(null)}>Close</button>
+            </div>
+          </section>
+        </div>,
+        document.body,
+      )}
       {createOpen && <div className="employee-task-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreateOpen(false); }}>
         <form className="employee-task-modal" onSubmit={createTask}>
           <div className="employee-task-modal-heading"><h2>Create task</h2><button type="button" onClick={() => setCreateOpen(false)} aria-label="Close"><Icon>close</Icon></button></div>
@@ -388,6 +610,77 @@ export function EmployeeTasks() {
           <p>New tasks are added to your backlog with medium priority.</p>
           <div className="employee-task-modal-actions"><button className="employee-task-button secondary" type="button" onClick={() => setCreateOpen(false)}>Cancel</button><button className="employee-task-button primary" type="submit"><Icon>add</Icon>Create task</button></div>
         </form>
+      </div>}
+      {taskToStart && <div className="employee-task-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTaskToStart(null); }}>
+        <div className="employee-task-confirmation" role="dialog" aria-modal="true" aria-labelledby="start-task-title">
+          <div className="employee-task-confirmation-heading">
+            <div className="employee-task-confirmation-title">
+              <span className="employee-task-confirmation-eyebrow">TASK ACTION</span>
+              <h2 id="start-task-title">{taskToStart.title}</h2>
+            </div>
+            <button className="employee-task-confirmation-close" type="button" onClick={() => setTaskToStart(null)} aria-label="Close">
+              <Icon>close</Icon>
+            </button>
+          </div>
+          <div className="employee-task-confirmation-badges">
+            <span className="employee-task-confirmation-status"><i />{taskToStart.status === "Paused" ? "Paused" : "Backlog"}</span>
+            <span className={`employee-task-priority ${taskToStart.priority.toLowerCase()}`}>{taskToStart.priority} Priority</span>
+            <span className="employee-task-confirmation-estimate">{taskToStart.estimate} estimated</span>
+          </div>
+          <p>Start this task now?</p>
+          <div className="employee-task-confirmation-actions">
+            <button className="employee-task-button secondary" type="button" onClick={() => setTaskToStart(null)}>No</button>
+            <button className="employee-task-button primary" type="button" onClick={() => { void startTask(taskToStart.id); setTaskToStart(null); }}>{taskToStart.status === "Paused" ? "Resume task" : "Start task"}</button>
+          </div>
+        </div>
+      </div>}
+      {taskToComplete && <div className="employee-task-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTaskToComplete(null); }}>
+        <div className="employee-task-confirmation" role="dialog" aria-modal="true" aria-labelledby="complete-task-title">
+          <div className="employee-task-confirmation-heading">
+            <div className="employee-task-confirmation-title">
+              <span className="employee-task-confirmation-eyebrow">TASK ACTION</span>
+              <h2 id="complete-task-title">{taskToComplete.title}</h2>
+            </div>
+            <button className="employee-task-confirmation-close" type="button" onClick={() => setTaskToComplete(null)} aria-label="Close">
+              <Icon>close</Icon>
+            </button>
+          </div>
+          <div className="employee-task-confirmation-badges">
+            <span className="employee-task-confirmation-status"><i />In Progress</span>
+            <span className={`employee-task-priority ${taskToComplete.priority.toLowerCase()}`}>{taskToComplete.priority} Priority</span>
+            <span className="employee-task-confirmation-estimate">{taskToComplete.estimate} estimated</span>
+          </div>
+          <p>Is the task successfully done?</p>
+          <div className="employee-task-confirmation-actions">
+            <button className="employee-task-button secondary" type="button" onClick={() => setTaskToComplete(null)}>No</button>
+            <button className="employee-task-button primary" type="button" onClick={() => { void completeTask(taskToComplete.id); setTaskToComplete(null); }}>Yes, mark completed</button>
+          </div>
+        </div>
+      </div>}
+      {taskToReview && <div className="employee-task-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTaskToReview(null); }}>
+        <div className="employee-task-confirmation" role="dialog" aria-modal="true" aria-labelledby="review-task-title">
+          <div className="employee-task-confirmation-heading">
+            <div className="employee-task-confirmation-title">
+              <span className="employee-task-confirmation-eyebrow">TASK ACTION</span>
+              <h2 id="review-task-title">{taskToReview.title}</h2>
+            </div>
+            <button className="employee-task-confirmation-close" type="button" onClick={() => setTaskToReview(null)} aria-label="Close">
+              <Icon>close</Icon>
+            </button>
+          </div>
+          <div className="employee-task-confirmation-badges">
+            <span className="employee-task-confirmation-status"><i />{taskToReview.status}</span>
+            <span className={`employee-task-priority ${taskToReview.priority.toLowerCase()}`}>{taskToReview.priority} Priority</span>
+            <span className="employee-task-confirmation-estimate">{taskToReview.estimate} estimated</span>
+          </div>
+          <p>Mark this task for review?</p>
+          <label className="employee-task-confirmation-comment" htmlFor="review-task-comment">Comment <span>(optional)</span></label>
+          <textarea id="review-task-comment" value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} placeholder="Add a comment for the reviewer..." maxLength={2000} rows={4} />
+          <div className="employee-task-confirmation-actions">
+            <button className="employee-task-button secondary" type="button" onClick={() => setTaskToReview(null)}>No</button>
+            <button className="employee-task-button primary" type="button" onClick={() => { void markForReview(taskToReview); }}>Mark for review</button>
+          </div>
+        </div>
       </div>}
     </div>
   );

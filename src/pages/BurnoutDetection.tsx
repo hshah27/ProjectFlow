@@ -1,6 +1,16 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppNavbar } from "../components/AppNavbar";
+import { Settings, Bell } from "lucide-react";
+import {
+  getBurnoutAnalytics,
+  getBurnoutMembers,
+  getDepartments,
+  startLoadMonitoring,
+  stopLoadMonitoring,
+  type BurnoutAnalytics,
+  type LoadMonitoringResponse,
+} from "../services/api";
 import { Brand } from "../components/Brand";
 import {
   Bell,
@@ -65,6 +75,7 @@ interface Metric {
 }
 
 interface Member {
+  id?: string;
   initials: string;
   name: string;
   role: string;
@@ -78,9 +89,11 @@ interface Member {
   action1Icon?: IconName;
   action1Type: "red" | "blue" | "dark" | "green-dark";
   healthy?: boolean;
+  monitored?: boolean;
+  monitoringStatus?: LoadMonitoringResponse["status"];
 }
 
-const members: Member[] = [
+const fallbackMembers: Member[] = [
   {
     initials: "AR",
     name: "Alex Rivera",
@@ -345,7 +358,7 @@ function Sidebar() {
             type="button"
             className="pf-burnout-nav-item"
             onClick={() =>
-              navigate("/manager/task-allocation")
+              navigate("/manager/team-workload")
             }
           >
             <Icon name="users" />
@@ -378,7 +391,70 @@ function Sidebar() {
   );
 }
 
-function KPISection() {
+function KPISection({
+  department,
+  riskStatus,
+}: {
+  department?: string;
+  riskStatus?: string;
+}) {
+  const [analytics, setAnalytics] = useState<BurnoutAnalytics | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    getBurnoutAnalytics({ department, riskStatus })
+      .then(({ analytics: result }) => {
+        if (active) {
+          setAnalytics(result);
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load burnout KPIs."
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [department, riskStatus]);
+
+  if (error) {
+    return (
+      <p className="pf-burnout-error" role="alert">
+        {error}
+      </p>
+    );
+  }
+
+  if (!analytics) {
+    return (
+      <section className="pf-burnout-kpi-grid pf-burnout-animated-kpis">
+        <p>Loading burnout KPIs...</p>
+      </section>
+    );
+  }
+
+  const overtimeProgress = Math.min(
+    100,
+    (analytics.averageWeeklyOvertime / 20) * 100
+  );
+  const highBurnoutProgress =
+    analytics.monitoredMembers === 0
+      ? 0
+      : (analytics.highBurnoutMembers / analytics.monitoredMembers) * 100;
+  const wellBeingProgress = analytics.teamWellBeingScore;
+  const highLoadProgress =
+    analytics.monitoredMembers === 0
+      ? 0
+      : (analytics.sustainedHighLoadMembers / analytics.monitoredMembers) * 100;
+
   return (
     <section className="pf-burnout-kpi-grid pf-burnout-animated-kpis">
       <div className="pf-burnout-kpi kpi-red pf-burnout-kpi-animated">
@@ -388,22 +464,29 @@ function KPISection() {
           </span>
 
           <span className="pf-burnout-kpi-badge pf-burnout-kpi-badge-red">
-            Immediate Attention
+            {analytics.highBurnoutMembers > 0
+              ? "Immediate Attention"
+              : "No Immediate Risk"}
           </span>
         </div>
 
         <div className="pf-burnout-kpi-value-row">
           <span className="pf-burnout-kpi-value">
-            3 Members
+            {analytics.highBurnoutMembers} Members
           </span>
 
           <span className="pf-burnout-kpi-change pf-burnout-kpi-change-red">
-            ↓ +1 vs last sprint
+            {analytics.highBurnoutMembers > 0
+              ? "Immediate review recommended"
+              : "No members over capacity"}
           </span>
         </div>
 
         <div className="pf-burnout-kpi-progress">
-          <div className="pf-burnout-kpi-progress-fill pf-burnout-fill-red pf-burnout-progress-animated" />
+          <div
+            className="pf-burnout-kpi-progress-fill pf-burnout-fill-red pf-burnout-progress-animated"
+            style={{ width: `${highBurnoutProgress}%` }}
+          />
         </div>
       </div>
 
@@ -414,22 +497,29 @@ function KPISection() {
           </span>
 
           <span className="pf-burnout-kpi-badge pf-burnout-kpi-badge-amber">
-            Elevated Level
+            {analytics.averageWeeklyOvertime > 0
+              ? "Elevated Level"
+              : "Within Capacity"}
           </span>
         </div>
 
         <div className="pf-burnout-kpi-value-row">
           <span className="pf-burnout-kpi-value">
-            11.4 hrs
+            {analytics.averageWeeklyOvertime.toFixed(1)} hrs
           </span>
 
           <span className="pf-burnout-kpi-change pf-burnout-kpi-change-amber">
-            ↑ +2.3 hrs threshold
+            {analytics.averageWeeklyOvertime > 0
+              ? "Above 0 hr baseline"
+              : "At 0 hr baseline"}
           </span>
         </div>
 
         <div className="pf-burnout-kpi-progress">
-          <div className="pf-burnout-kpi-progress-fill pf-burnout-fill-amber pf-burnout-progress-animated" />
+          <div
+            className="pf-burnout-kpi-progress-fill pf-burnout-fill-amber pf-burnout-progress-animated"
+            style={{ width: `${overtimeProgress}%` }}
+          />
         </div>
       </div>
 
@@ -440,14 +530,18 @@ function KPISection() {
           </span>
 
           <span className="pf-burnout-kpi-badge pf-burnout-kpi-badge-amber">
-            Moderate Fatigue
+            {analytics.teamWellBeingScore >= 80
+              ? "Healthy"
+              : analytics.teamWellBeingScore >= 60
+                ? "Moderate Fatigue"
+                : "High Fatigue"}
           </span>
         </div>
 
         <div className="pf-burnout-kpi-value-row">
           <div>
             <span className="pf-burnout-kpi-value">
-              68
+              {analytics.teamWellBeingScore}
             </span>
 
             <span className="pf-burnout-kpi-value-unit">
@@ -457,12 +551,19 @@ function KPISection() {
           </div>
 
           <span className="pf-burnout-kpi-change pf-burnout-kpi-change-red">
-            -4 pts this month
+            {analytics.teamWellBeingScore >= 80
+              ? `${analytics.overdueCompletedTasks} late completions`
+              : analytics.teamWellBeingScore >= 60
+                ? `${analytics.overdueCompletedTasks} late, ${analytics.overloadedTaskMembers} overloaded`
+                : `${analytics.overdueCompletedTasks} late completions penalized`}
           </span>
         </div>
 
         <div className="pf-burnout-kpi-progress">
-          <div className="pf-burnout-kpi-progress-fill pf-burnout-fill-green pf-burnout-progress-animated" />
+          <div
+            className="pf-burnout-kpi-progress-fill pf-burnout-fill-green pf-burnout-progress-animated"
+            style={{ width: `${wellBeingProgress}%` }}
+          />
         </div>
       </div>
 
@@ -473,95 +574,146 @@ function KPISection() {
           </span>
 
           <span className="pf-burnout-kpi-badge pf-burnout-kpi-badge-blue">
-            &gt;85% Capacity
+            &gt;=90% Capacity, 3+ Sprints
           </span>
         </div>
 
         <div className="pf-burnout-kpi-value-row">
           <span className="pf-burnout-kpi-value">
-            5 Engineers
+            {analytics.sustainedHighLoadMembers} Engineers
           </span>
 
           <span className="pf-burnout-kpi-change pf-burnout-kpi-change-muted">
-            3+ Sprints in a row
+            {analytics.sustainedHighLoadMembers > 0
+              ? `${analytics.overloadedTaskMembers} with >5 active tasks`
+              : analytics.overloadedTaskMembers > 0
+                ? `${analytics.overloadedTaskMembers} with >5 active tasks`
+                : "No sustained overload"}
           </span>
         </div>
 
         <div className="pf-burnout-kpi-progress">
-          <div className="pf-burnout-kpi-progress-fill pf-burnout-fill-blue pf-burnout-progress-animated" />
+          <div
+            className="pf-burnout-kpi-progress-fill pf-burnout-fill-blue pf-burnout-progress-animated"
+            style={{ width: `${highLoadProgress}%` }}
+          />
         </div>
       </div>
     </section>
   );
 }
 
-function Filters() {
+function Filters({
+  department,
+  riskStatus,
+  onDepartmentChange,
+  onRiskStatusChange,
+}: {
+  department?: string;
+  riskStatus?: string;
+  onDepartmentChange: (value?: string) => void;
+  onRiskStatusChange: (value?: string) => void;
+}) {
+  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
+  const [statusCounts, setStatusCounts] = useState<
+    BurnoutAnalytics["riskStatusCounts"]
+  >({ high: 0, elevated: 0, healthy: 0 });
+  const [filterError, setFilterError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([
+      getDepartments<{ departments: { id: string; name: string }[] }>(),
+      getBurnoutAnalytics({ department }),
+    ])
+      .then(([departmentResponse, analyticsResponse]) => {
+        setDepartments(departmentResponse.departments);
+        setStatusCounts(analyticsResponse.analytics.riskStatusCounts);
+        setFilterError(null);
+      })
+      .catch((requestError: unknown) => {
+        setFilterError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Unable to load burnout filters."
+        );
+      });
+  }, [department]);
+
   return (
-    <section className="pf-burnout-filter-bar pf-burnout-filter-animated">
-      <div className="pf-burnout-squad-filters">
+    <section className="pf-allocation-filter-bar pf-burnout-filter-animated">
+      {filterError && (
+        <p className="pf-burnout-error" role="alert">
+          {filterError}
+        </p>
+      )}
+      <div className="pf-allocation-squad-filters">
         <button
           type="button"
-          className="pf-burnout-filter-button active"
+          className={`pf-allocation-filter-button${!department ? " active" : ""}`}
+          onClick={() => onDepartmentChange(undefined)}
+          aria-pressed={!department}
         >
-          All Squads (16)
+          All Departments ({Object.values(statusCounts).reduce((sum, count) => sum + count, 0)})
         </button>
 
-        <button
-          type="button"
-          className="pf-burnout-filter-button"
-        >
-          Frontend Squad
-        </button>
-
-        <button
-          type="button"
-          className="pf-burnout-filter-button"
-        >
-          Backend &amp; Cloud
-        </button>
-
-        <button
-          type="button"
-          className="pf-burnout-filter-button"
-        >
-          UI/UX Design
-        </button>
-
-        <button
-          type="button"
-          className="pf-burnout-filter-button"
-        >
-          QA &amp; Sec
-        </button>
+        {departments.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`pf-allocation-filter-button${department === item.name ? " active" : ""}`}
+            onClick={() => onDepartmentChange(item.name)}
+            aria-pressed={department === item.name}
+          >
+            {item.name}
+          </button>
+        ))}
       </div>
 
-      <div className="pf-burnout-risk-filters">
-        <span className="pf-burnout-risk-label">
-          Risk Status:
+      <div className="pf-allocation-status-filters">
+        <span className="pf-allocation-status-label">
+          Status:
         </span>
 
         <button
           type="button"
-          className="pf-burnout-risk-button pf-burnout-risk-high"
+          className={`pf-allocation-status-button${!riskStatus ? " active status-optimal" : ""}`}
+          onClick={() => onRiskStatusChange(undefined)}
+          aria-pressed={!riskStatus}
         >
-          <span />
-          High Risk (3)
+          All
         </button>
 
         <button
           type="button"
-          className="pf-burnout-risk-button pf-burnout-risk-elevated"
+          className={`pf-allocation-status-button${riskStatus === "high" ? " active status-overloaded" : ""}`}
+          onClick={() =>
+            onRiskStatusChange(riskStatus === "high" ? undefined : "high")
+          }
+          aria-pressed={riskStatus === "high"}
         >
-          <span />
-          Elevated (4)
+          High Risk ({statusCounts.high})
         </button>
 
         <button
           type="button"
-          className="pf-burnout-risk-button pf-burnout-risk-healthy"
+          className={`pf-allocation-status-button${riskStatus === "elevated" ? " active status-optimal" : ""}`}
+          onClick={() =>
+            onRiskStatusChange(riskStatus === "elevated" ? undefined : "elevated")
+          }
+          aria-pressed={riskStatus === "elevated"}
         >
-          <span />
-          Healthy (9)
+          Elevated ({statusCounts.elevated})
+        </button>
+
+        <button
+          type="button"
+          className={`pf-allocation-status-button${riskStatus === "healthy" ? " active status-available" : ""}`}
+          onClick={() =>
+            onRiskStatusChange(riskStatus === "healthy" ? undefined : "healthy")
+          }
+          aria-pressed={riskStatus === "healthy"}
+        >
+          Healthy ({statusCounts.healthy})
         </button>
       </div>
     </section>
@@ -571,9 +723,13 @@ function Filters() {
 function MemberCard({
   member,
   index,
+  isMonitoring,
+  onMonitorLoad,
 }: {
   member: Member;
   index: number;
+  isMonitoring: boolean;
+  onMonitorLoad: (member: Member) => void;
 }) {
   const borderClass =
     member.riskLevel === "critical"
@@ -714,12 +870,20 @@ function MemberCard({
                       ? "action-blue"
                       : "action-dark action-dark-green-icon"
                 }`}
+                onClick={() => {
+                  if (member.action1 === "Monitor Load") {
+                    onMonitorLoad(member);
+                  }
+                }}
+                aria-pressed={member.action1 === "Monitor Load" ? isMonitoring : undefined}
               >
                 {member.action1Icon && (
                   <Icon name={member.action1Icon} />
                 )}
 
-                {member.action1}
+                {isMonitoring && member.action1 === "Monitor Load"
+                  ? "Monitoring Load"
+                  : member.action1}
               </button>
 
               <button
@@ -946,6 +1110,43 @@ function Analytics() {
 }
 
 export function BurnoutDetection() {
+  const [department, setDepartment] = useState<string>();
+  const [riskStatus, setRiskStatus] = useState<string>();
+  const [members, setMembers] = useState<Member[]>(fallbackMembers);
+  const [monitoredMembers, setMonitoredMembers] = useState(fallbackMembers.length);
+  const [membersError, setMembersError] = useState<string | null>(null);
+  const [monitoringMember, setMonitoringMember] = useState<Member | null>(null);
+  const [monitoringBusy, setMonitoringBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    getBurnoutMembers({ department, riskStatus })
+      .then(({ members: result, monitoredMembers: count }) => {
+        if (active) {
+          setMembers(result);
+          setMonitoredMembers(count);
+          setMonitoringMember(
+            result.find((member) => member.monitored) ?? null,
+          );
+          setMembersError(null);
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setMembersError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load monitored members.",
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [department, riskStatus]);
+
   return (
     <div className="pf-burnout-page pf-burnout-page-animated">
       <Sidebar />
@@ -987,9 +1188,14 @@ export function BurnoutDetection() {
             </div>
           </section>
 
-          <KPISection />
+          <KPISection department={department} riskStatus={riskStatus} />
 
-          <Filters />
+          <Filters
+            department={department}
+            riskStatus={riskStatus}
+            onDepartmentChange={setDepartment}
+            onRiskStatusChange={setRiskStatus}
+          />
 
           <section className="pf-burnout-watchlist pf-burnout-watchlist-animated">
             <div className="pf-burnout-section-heading">
@@ -1004,9 +1210,50 @@ export function BurnoutDetection() {
               </h2>
 
               <span className="pf-burnout-section-count">
-                Showing 5 of 16 Monitored Engineers
+                Showing {members.length} of {monitoredMembers} Monitored Engineers
               </span>
             </div>
+
+            {membersError && (
+              <p className="pf-burnout-error" role="alert">
+                {membersError}
+              </p>
+            )}
+
+            {monitoringMember && (
+              <div className="pf-burnout-monitoring-status" role="status">
+                Monitoring load for <strong>{monitoringMember.name}</strong>.
+                {" "}
+                Current capacity:{" "}
+                <strong>
+                  {monitoringMember.metrics[0]?.value ?? "Unavailable"}
+                </strong>
+                <button
+                  type="button"
+                  className="pf-burnout-member-action action-dark pf-burnout-monitoring-stop"
+                  disabled={monitoringBusy}
+                  onClick={async () => {
+                    if (!monitoringMember.id) return;
+                    setMonitoringBusy(true);
+                    try {
+                      await stopLoadMonitoring(monitoringMember.id);
+                      setMonitoringMember(null);
+                      setMembers((current) =>
+                        current.map((member) =>
+                          member.id === monitoringMember.id
+                            ? { ...member, monitored: false }
+                            : member,
+                        ),
+                      );
+                    } finally {
+                      setMonitoringBusy(false);
+                    }
+                  }}
+                >
+                  Stop Monitoring
+                </button>
+              </div>
+            )}
 
             <div className="pf-burnout-member-list">
               {members.map((member, index) => (
@@ -1014,6 +1261,27 @@ export function BurnoutDetection() {
                   key={member.name}
                   member={member}
                   index={index}
+                  isMonitoring={monitoringMember?.name === member.name}
+                  onMonitorLoad={async (selectedMember) => {
+                    if (!selectedMember.id || monitoringBusy) return;
+                    setMonitoringBusy(true);
+                    try {
+                      const result = await startLoadMonitoring(selectedMember.id);
+                      const monitored = {
+                        ...selectedMember,
+                        monitored: result.monitored,
+                        monitoringStatus: result.status,
+                      };
+                      setMonitoringMember(monitored);
+                      setMembers((current) =>
+                        current.map((item) =>
+                          item.id === selectedMember.id ? monitored : item,
+                        ),
+                      );
+                    } finally {
+                      setMonitoringBusy(false);
+                    }
+                  }}
                 />
               ))}
             </div>

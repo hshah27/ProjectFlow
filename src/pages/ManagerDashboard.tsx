@@ -72,7 +72,7 @@ const navItems: NavItem[] = [
   },
   {
     label: "Team Workload",
-    path: "/manager/task-allocation",
+    path: "/manager/team-workload",
     icon: Users,
   },
   {
@@ -92,7 +92,7 @@ function Sidebar() {
     }
 
     if (item.label === "Team Workload") {
-      return location.pathname === "/manager/task-allocation";
+      return location.pathname === "/manager/team-workload";
     }
 
     if (item.label === "Burnout Detection") {
@@ -524,7 +524,7 @@ function TaskAllocationCard() {
           <button
             type="button"
             className="manager-primary-small-button manager-animated-button"
-            onClick={() => navigate("/manager/task-allocation/assign")}
+            onClick={() => navigate("/manager/team-workload/assigntask")}
           >
             <Plus size={18} />
             <span>Assign Task</span>
@@ -533,7 +533,7 @@ function TaskAllocationCard() {
           <button
             type="button"
             className="manager-secondary-small-button manager-animated-button"
-            onClick={() => navigate("/manager/task-allocation")}
+            onClick={() => navigate("/manager/team-workload")}
           >
             Rebalance
           </button>
@@ -707,7 +707,7 @@ function ManagerAttentionCard() {
           type="button"
           className="manager-attention-item manager-animated-attention-item"
           style={{ animationDelay: "0.45s" }}
-          onClick={() => navigate("/manager/task-allocation")}
+          onClick={() => navigate("/manager/team-workload")}
         >
           <div className="manager-attention-item-icon">
             <Users size={18} />
@@ -743,7 +743,7 @@ function ManagerAttentionCard() {
           type="button"
           className="manager-attention-item manager-animated-attention-item"
           style={{ animationDelay: "0.65s" }}
-          onClick={() => navigate("/manager/task-allocation")}
+          onClick={() => navigate("/manager/team-workload")}
         >
           <div className="manager-attention-item-icon manager-blue-icon">
             <ClipboardList size={18} />

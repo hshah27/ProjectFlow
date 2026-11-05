@@ -70,7 +70,7 @@ const managerNavItems: NavItem[] = [
   },
   {
     label: 'Team Workload',
-    path: '/manager/task-allocation',
+    path: '/manager/team-workload',
     icon: Users,
   },
   {
@@ -168,7 +168,7 @@ export function ProfilePage() {
     }
 
     if (item.label === 'Team Workload') {
-      return location.pathname === '/manager/task-allocation';
+      return location.pathname === '/manager/team-workload';
     }
 
     if (item.label === 'Burnout Detection') {
@@ -324,24 +324,14 @@ export function ProfilePage() {
                   </span>
                 </div>
 
-                <div className="profile-detail-item">
-                  <Users />
-
-                  <span className="profile-detail-text">
-                    <small>Team</small>
-                    <b>
-                      {profile.teamName ||
-                        'Not provided'}
-                    </b>
-                  </span>
-                </div>
+                
 
                 <div className="profile-detail-item">
                   <Building2 />
 
                   <span className="profile-detail-text">
                     <small>
-                      Department / Project ID
+                      Department
                     </small>
 
                     <b>

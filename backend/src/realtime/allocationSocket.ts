@@ -16,7 +16,6 @@ export function attachAllocationSocket(server: HttpServer) {
   server.on('upgrade', (request, socket, head) => {
     const requestUrl = new URL(request.url ?? '/', 'http://localhost');
     if (requestUrl.pathname !== '/ws/allocation') {
-      socket.destroy();
       return;
     }
 
